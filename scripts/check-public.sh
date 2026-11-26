@@ -3,6 +3,7 @@
 #
 #   scripts/check-public.sh            check the git index (run it after staging)
 #   scripts/check-public.sh --history  also check every commit reachable from HEAD
+#   scripts/check-public.sh --history --rev <rev>   ...reachable from <rev> instead
 #
 # What counts as private:
 # - Paths: every tracked path that matches a pattern in .git/info/exclude.
@@ -25,15 +26,25 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 history=0
-for arg in "$@"; do
-  case "$arg" in
+tip=HEAD
+while [[ $# -gt 0 ]]; do
+  case "$1" in
     --history) history=1 ;;
+    --rev)
+      shift
+      tip=${1:-}
+      ;;
     *)
-      echo "usage: scripts/check-public.sh [--history]" >&2
+      echo "usage: scripts/check-public.sh [--history [--rev <rev>]]" >&2
       exit 2
       ;;
   esac
+  shift
 done
+if ! git rev-parse -q --verify "$tip^{commit}" >/dev/null; then
+  echo "check-public: not a commit: $tip" >&2
+  exit 2
+fi
 
 exclude_file=$(git rev-parse --git-path info/exclude)
 pattern_file=.private-patterns
@@ -162,7 +173,7 @@ done
 # ---- the history ----------------------------------------------------------
 
 if [[ $history -eq 1 ]]; then
-  revs=$(git rev-list --reverse HEAD)
+  revs=$(git rev-list --reverse "$tip")
 
   # Paths: the first commit that tracks each excluded path.
   : >"$tmp/paths"
@@ -183,7 +194,7 @@ if [[ $history -eq 1 ]]; then
 
   # PDF texts, once for every commit that changes a PDF, oldest first.
   : >"$tmp/pdf-list"
-  pdf_revs=$(git rev-list --reverse HEAD -- '*.pdf' '*.PDF')
+  pdf_revs=$(git rev-list --reverse "$tip" -- '*.pdf' '*.PDF')
   if [[ -n "$pdf_revs" ]]; then
     need_pdftotext
     for rev in $pdf_revs; do
@@ -216,7 +227,7 @@ if [[ $history -eq 1 ]]; then
         break
       fi
     done <"$tmp/pdf-list"
-    git log --reverse --format=%h -E --grep="${patterns[$i]}" HEAD >"$tmp/log"
+    git log --reverse --format=%h -E --grep="${patterns[$i]}" "$tip" >"$tmp/log"
     if [[ -s "$tmp/log" ]]; then
       found="${found:+$found; }the message of $(head -n 1 "$tmp/log")"
     fi

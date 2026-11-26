@@ -100,5 +100,35 @@ rc=0
 (cd "$repo" && PATH="$path_without" bash scripts/check-public.sh) >"$work/out" 2>&1 || rc=$?
 if [[ $rc -eq 2 ]] && grep -q 'pdftotext is missing' "$work/out"; then ok 'a tracked PDF without pdftotext exits 2'; else not_ok 'a tracked PDF without pdftotext exits 2'; fi
 
+# 7. --history --rev checks another branch's history while a clean one is checked out.
+repo=$(new_repo rev)
+printf '%s\n' "$secret" >"$repo/.private-patterns"
+(cd "$repo" && g branch -q clean && g checkout -q -b dirty)
+printf 'Built on %s.\n' "$secret" >"$repo/page.txt"
+(cd "$repo" && g add -A && g commit -q -m 'add page' && g checkout -q clean)
+run "$repo" --history
+if [[ $rc -eq 0 ]]; then ok 'the clean branch passes --history'; else not_ok 'the clean branch passes --history'; fi
+run "$repo" --history --rev dirty
+if [[ $rc -eq 1 ]] && ! grep -q "$secret" "$work/out"; then
+  ok '--history --rev fails on a branch that is not checked out'
+else
+  not_ok '--history --rev fails on a branch that is not checked out'
+fi
+
+# 8. The installed pre-push hook checks the refs being pushed, not HEAD.
+cp "$(dirname "$guard")/install-hooks.sh" "$repo/scripts/install-hooks.sh"
+git init -q --bare "$work/remote.git"
+(cd "$repo" && bash scripts/install-hooks.sh >/dev/null && git remote add origin "$work/remote.git")
+rc=0
+(cd "$repo" && git push -q origin dirty:refs/heads/dirty) >"$work/out" 2>&1 || rc=$?
+if [[ $rc -ne 0 ]] && ! git -C "$work/remote.git" rev-parse -q --verify refs/heads/dirty >/dev/null; then
+  ok 'the pre-push hook refuses a dirty branch that is not checked out'
+else
+  not_ok 'the pre-push hook refuses a dirty branch that is not checked out'
+fi
+rc=0
+(cd "$repo" && git push -q origin clean:refs/heads/clean) >"$work/out" 2>&1 || rc=$?
+if [[ $rc -eq 0 ]]; then ok 'the pre-push hook lets a clean branch through'; else not_ok 'the pre-push hook lets a clean branch through'; fi
+
 echo "$passed passed, $failed failed"
 [[ $failed -eq 0 ]]
