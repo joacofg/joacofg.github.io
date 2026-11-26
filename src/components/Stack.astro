@@ -1,0 +1,77 @@
+---
+import { stack } from '../content/stack';
+---
+
+<!-- Directly after About, on the same paper: a plain typographic list at full width,
+     the area at the left edge and its tools as one running line. -->
+<section id="stack" class="stack grid" aria-labelledby="stack-title">
+  <h2 id="stack-title" class="stack-heading" data-reveal="line"><span>WHAT I WORK WITH.</span></h2>
+  <dl class="stack-list" data-reveal-items>
+    {
+      stack.map(({ area, tools }) => (
+        <div class="stack-row">
+          <dt>{area}</dt>
+          <dd>{tools.join(', ')}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>
+
+<style>
+  .stack {
+    background: var(--paper);
+    color: var(--paper-ink);
+    /* About's bottom padding is the gap above: one section gap, not two. */
+    padding-block: 0 var(--section);
+    row-gap: var(--space-5);
+  }
+
+  .stack > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .stack-heading {
+    font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+    font-weight: 800;
+    font-size: var(--step-head);
+    line-height: 0.88;
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
+  }
+
+  .stack-list {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  /* Phone: the area above its tools. */
+  .stack-row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    row-gap: var(--space-1);
+    font-size: var(--step-lead);
+    line-height: var(--leading-lead);
+  }
+
+  .stack-row > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .stack-row dt {
+    font-weight: 600;
+  }
+
+  @media (min-width: 48rem) {
+    .stack-row dt {
+      grid-column: 1 / span 4;
+    }
+
+    .stack-row dd {
+      grid-column: 5 / -1;
+    }
+  }
+</style>

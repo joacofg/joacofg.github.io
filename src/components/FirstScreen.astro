@@ -1,0 +1,118 @@
+---
+import '../styles/first-screen.css';
+import Nav from './Nav.astro';
+import RouterFigure from './RouterFigure.astro';
+import RunPanels from './RunPanels.astro';
+import { site } from '../content/site';
+import { loadRouterData } from '../data/router';
+import { playToEnd } from '../engine/workflow/play';
+import { LEADS, SCENARIOS, buildWorkflow } from '../engine/workflow/scenario';
+import { ALL_STATEMENTS, afterLine, initialView } from '../engine/workflow/view';
+
+const title = `${site.name}, Software Engineer`;
+// How many prompts the router replays, from its data, for the "0 of …" count.
+const corpus = (await loadRouterData()).rows.length.toLocaleString('en-US');
+const [first, second] = ALL_STATEMENTS[0];
+const workflow = buildWorkflow('rate_limit');
+const idle = initialView(workflow);
+
+// The page without script shows a finished rate_limit run, played here on the real engine.
+const finished = playToEnd({ runId: '0a1f', scenario: 'rate_limit', lead: LEADS[0] }).view;
+
+const sentence = `I'm a backend engineer. I lead development of the automation engine behind ${site.darwin.runs} at Darwin AI, and I built an LLM gateway that routes each prompt to the cheapest model that can answer it.`;
+---
+
+<section id="top" class="first-screen grid" data-state="idle" data-system="workflow" aria-labelledby="page-title">
+  <run-stage>
+    <Nav />
+    <div class="who">
+      <p>{site.role}</p>
+      <p>{site.location}</p>
+    </div>
+
+    <!-- The page's title is the statement: on screen it shows the run's state, so its changing lines are
+         hidden from assistive technology, which hears the stable name and role instead. -->
+    <h1 id="page-title" class="headline">
+      <span class="visually-hidden">{title}</span>
+      <span class="statement" data-testid="statement" data-entering aria-hidden="true">
+        <span class="statement-mask"><span class="statement-line" data-line>{first}</span></span>{' '}
+        <span class="statement-mask"><span class="statement-line" data-line>{second}</span></span>
+      </span>
+    </h1>
+
+    <div class="lede">
+      <p class="sentence">{sentence}</p>
+      <p class="run-label scripted" data-run-label>A small engine running in your browser, modelled on Darwin Workflows.</p>
+      <noscript><p class="run-label">A finished run of a small engine modelled on Darwin Workflows, played when this page was built.</p></noscript>
+    </div>
+
+    <div class="controls scripted">
+      <div class="controls-select">
+        <div class="switch" role="radiogroup" aria-labelledby="system-label" data-testid="system-switch">
+          <span id="system-label" class="switch-label">System:</span>
+          <label><input class="visually-hidden" type="radio" name="system" value="workflow" checked /><span>Workflow engine</span></label>
+          <label><input class="visually-hidden" type="radio" name="system" value="router" /><span>LLM router</span></label>
+        </div>
+        <div class="switch-slot">
+          <div class="switch" role="radiogroup" aria-labelledby="scenario-label" data-testid="scenario-switch">
+            <span id="scenario-label" class="switch-label">Failure:</span>
+            {
+              SCENARIOS.map(({ id, label }, i) => (
+                <label>
+                  <input class="visually-hidden" type="radio" name="scenario" value={id} checked={i === 0} />
+                  <span>{label}</span>
+                </label>
+              ))
+            }
+          </div>
+          <div class="switch" role="radiogroup" aria-labelledby="target-label" data-testid="quality-target" data-off>
+            <span id="target-label" class="switch-label">Quality target:</span>
+            <label><input class="visually-hidden" type="radio" name="target" value="0.95" checked /><span>0.95</span></label>
+            <label><input class="visually-hidden" type="radio" name="target" value="0.90" /><span>0.90</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="controls-transport">
+        <button class="button-primary" type="button" data-testid="run-button">Run the workflow</button>
+        <button class="chip" type="button" data-testid="pause">Pause</button>
+        <button class="chip" type="button" data-testid="step">Step</button>
+        <button class="chip" type="button" data-testid="reset">Reset</button>
+        <div class="switch" role="radiogroup" aria-labelledby="speed-label" data-testid="speed">
+          <span id="speed-label" class="switch-label">Speed:</span>
+          <label><input class="visually-hidden" type="radio" name="speed" value="1" checked /><span>1x</span></label>
+          <label><input class="visually-hidden" type="radio" name="speed" value="0.5" /><span>0.5x</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="status scripted">
+      <div class="status-line" data-after>
+        <p class="status-sub" data-sub></p>
+        <p class="after-line" data-testid="after-line" hidden></p>
+        <button class="chip" type="button" data-testid="try-timeout" hidden>Now make it time out</button>
+      </div>
+      <a class="after-link" href="#run-history" data-testid="run-history-link" hidden>See it in the run history</a>
+      <p class="chip chip-time">
+        <span class="chip-time-label" data-clock-label>Engine time</span>
+        <span data-testid="engine-time">0 s</span>
+        <span data-testid="routed-count" hidden>0 of {corpus}</span>
+      </p>
+    </div>
+
+    <noscript>
+      <RunPanels view={finished} workflow={workflow} live={false} />
+      <p class="after-line after-static">{afterLine('rate_limit')}</p>
+    </noscript>
+
+    <div class="system-region">
+      <RunPanels view={idle} workflow={workflow} live />
+      <RouterFigure size="strip" />
+    </div>
+
+    <p class="visually-hidden" aria-live="polite"></p>
+  </run-stage>
+</section>
+
+<script>
+  import '../ui/run-stage';
+</script>

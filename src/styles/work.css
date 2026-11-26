@@ -1,0 +1,493 @@
+/* Work: Darwin Workflows told as four decisions, on the paper field.
+   Every rule is scoped under .work; the pictures come from
+   src/ui/work-fragments.ts as HTML strings, so these are global, not Astro-scoped.
+   Borders, table lines and monospace appear only inside the [data-ui] roots. */
+
+.work {
+  background: var(--paper);
+  color: var(--paper-ink);
+  padding-block: var(--section);
+  row-gap: var(--space-4);
+}
+
+.work > * {
+  grid-column: 1 / -1;
+}
+
+.work-heading {
+  font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+  font-weight: 800;
+  font-size: var(--step-head);
+  line-height: 0.88;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+.work-intro,
+.work-earlier {
+  max-width: var(--measure);
+  font-size: var(--step-lead);
+}
+
+/* --- The decisions --------------------------------------------------------- */
+
+.work-decisions {
+  display: grid;
+  gap: calc(var(--section) * 0.75);
+  margin-block: var(--space-5);
+}
+
+.work .decision {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--space-4);
+  align-items: start;
+}
+
+.work .decision > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.work .decision-title {
+  font-size: var(--step-lead);
+  font-weight: 600;
+  line-height: 1.2;
+  max-width: var(--measure);
+}
+
+.work .decision-part {
+  display: grid;
+  gap: var(--space-1);
+  max-width: var(--measure);
+}
+
+.work .decision-part h4 {
+  font-size: var(--step-body);
+  font-weight: 600;
+}
+
+.work .rejected {
+  list-style: none;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.work .rejected-option {
+  display: block;
+  font-weight: 600;
+}
+
+/* --- The pictures: interface fragments and real captures -------------------- */
+
+.work .decision-picture > figure {
+  width: 100%;
+}
+
+.work .shot img {
+  width: 100%;
+  height: auto;
+}
+
+.work [data-ui] {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--step-body);
+  line-height: 1.4;
+}
+
+.work [data-ui] code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: var(--step-small);
+}
+
+.work .ui-title,
+.work .ui-provider {
+  font-weight: 600;
+}
+
+.work .ui-soft {
+  color: var(--muted);
+  font-size: var(--step-small);
+  font-weight: 400;
+}
+
+.work .ui-label,
+.work .ui-phase-name,
+.work .ui-lane {
+  color: var(--muted);
+  font-size: var(--step-small);
+}
+
+.work .ui-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* A status mark: a small square in the colour of the word beside it. */
+.work .ui-mark {
+  display: inline-block;
+  width: calc(var(--bar) * 2);
+  height: calc(var(--bar) * 2);
+  margin-inline-end: var(--space-2);
+  background: currentColor;
+  vertical-align: 0.1em;
+}
+
+/* Retry policy: failure kinds against read and write, then the waits. */
+.work .ui-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.work .ui-table th,
+.work .ui-table td {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  text-align: start;
+  border-block-end: calc(var(--bar) / 4) solid var(--track);
+}
+
+.work .ui-table thead th {
+  color: var(--muted);
+  font-size: var(--step-small);
+  font-weight: 400;
+}
+
+.work .ui-table tbody th {
+  font-weight: 400;
+}
+
+.work [data-verdict] {
+  white-space: nowrap;
+}
+
+.work [data-verdict='retries'] {
+  color: var(--ok-text);
+  font-weight: 600;
+}
+
+.work [data-verdict='stops'] {
+  color: var(--fail-text);
+  font-weight: 600;
+}
+
+.work .ui-schedule {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.work .ui-phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.work .ui-phase {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.work .ui-waits {
+  list-style: none;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.work .ui-waits li {
+  min-width: 4.5em;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The replays wait minutes, the micro-retries seconds: the replay blocks carry the accent marker. */
+.work [data-phase='replay'] {
+  border-block-end: var(--bar) solid var(--accent);
+}
+
+/* The outbox: facts in delivery order, then the signed request. */
+.work .ui-health[data-health='healthy'],
+.work .ui-status[data-status='connected'] {
+  color: var(--ok-text);
+  font-weight: 600;
+}
+
+.work .ui-health[data-health='failing'] {
+  color: var(--fail-text);
+  font-weight: 600;
+}
+
+.work .ui-facts {
+  list-style: none;
+  display: grid;
+}
+
+.work .ui-facts li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: calc(var(--bar) / 4) solid var(--track);
+}
+
+.work .ui-when {
+  color: var(--muted);
+  font-size: var(--step-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.work .ui-code {
+  margin-block-start: calc(var(--space-3) * -1);
+  padding: var(--space-3);
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+/* A connection: the provider, its status, then its fields. */
+.work .ui-connection {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: calc(var(--bar) / 4) solid var(--track);
+}
+
+.work .ui-provider {
+  font-size: var(--step-lead);
+}
+
+.work .ui-fields {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.work .ui-fields dt {
+  color: var(--muted);
+  font-size: var(--step-small);
+}
+
+.work .ui-fields dd code {
+  display: inline-block;
+  margin: var(--space-1) var(--space-1) 0 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+}
+
+/* The race: two timelines, each two requests side by side, one row per moment. */
+.work .ui-race {
+  display: grid;
+  gap: var(--space-5);
+}
+
+@container (min-width: 36rem) {
+  .work .ui-race {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+.work .ui-timeline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-1) var(--space-2);
+}
+
+.work .ui-timeline > .ui-label,
+.work .ui-outcome {
+  grid-column: 1 / -1;
+}
+
+.work .ui-timeline > .ui-label {
+  color: var(--ink);
+  font-size: var(--step-body);
+  font-weight: 600;
+}
+
+.work .ui-timeline ol {
+  list-style: none;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span var(--ticks);
+}
+
+.work .ui-timeline ol[data-request='A'] {
+  grid-column: 1;
+}
+
+.work .ui-timeline ol[data-request='B'] {
+  grid-column: 2;
+}
+
+.work .ui-timeline li {
+  padding: var(--space-2);
+  background: var(--surface);
+  font-size: var(--step-small);
+}
+
+/* Waiting: no work, only the lane's track. */
+.work .ui-timeline li[data-step='wait'] {
+  background: none;
+  color: var(--muted);
+  border-inline-start: var(--bar) solid var(--track);
+}
+
+.work .ui-outcome {
+  margin-block-start: var(--space-2);
+  font-weight: 600;
+}
+
+.work .ui-outcome[data-outcome='over'] {
+  color: var(--fail-text);
+}
+
+.work .ui-outcome[data-outcome='holds'] {
+  color: var(--ok-text);
+}
+
+/* --- Also shipped, the stack, the earlier chapter --------------------------- */
+
+.work-also {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.work-also-title {
+  font-size: var(--step-lead);
+  font-weight: 600;
+}
+
+.work-also-list {
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.work-stack {
+  color: var(--paper-soft);
+}
+
+/* --- Tablet: still stacked; the picture keeps its side and its own width ---- */
+
+@media (min-width: 48rem) {
+  .work [data-ui] {
+    padding: var(--space-4);
+  }
+
+  .work .ui-table th,
+  .work .ui-table td {
+    padding-inline-end: var(--space-3);
+  }
+
+  .work .decision[data-side='right'] .decision-picture {
+    grid-column: 1 / span 10;
+  }
+
+  .work .decision[data-side='left'] .decision-picture {
+    grid-column: 3 / -1;
+  }
+
+  .work .decision[data-span='4'] .decision-picture {
+    grid-column: 1 / span 8;
+  }
+}
+
+/* --- Desktop: the picture takes its own column beside the text -------------- */
+
+@media (min-width: 64rem) {
+  .work-intro {
+    grid-column: 1 / span 8;
+  }
+
+  .work .decision {
+    grid-template-rows: repeat(4, auto) 1fr;
+  }
+
+  .work .decision > .decision-title {
+    grid-row: 1;
+  }
+
+  .work .decision > [data-part='problem'] {
+    grid-row: 2;
+  }
+
+  .work .decision > [data-part='rejected'] {
+    grid-row: 3;
+  }
+
+  .work .decision > [data-part='chose'] {
+    grid-row: 4;
+  }
+
+  .work .decision > [data-part='result'] {
+    grid-row: 5;
+  }
+
+  /* A picture shorter than its text stays in view while the text is read to its
+     end, within its own decision, so the column beside the text is never bare paper. */
+  .work .decision > .decision-picture {
+    grid-row: 1 / -1;
+    position: sticky;
+    top: var(--space-5);
+  }
+
+  /* Right, 5 columns: text in 1-6. */
+  .work .decision[data-side='right'][data-span='5'] > * {
+    grid-column: 1 / span 6;
+  }
+
+  .work .decision[data-side='right'][data-span='5'] > .decision-picture {
+    grid-column: 8 / -1;
+  }
+
+  /* Left, 6 columns: text in 8-12. */
+  .work .decision[data-side='left'][data-span='6'] > * {
+    grid-column: 8 / -1;
+  }
+
+  .work .decision[data-side='left'][data-span='6'] > .decision-picture {
+    grid-column: 1 / span 6;
+  }
+
+  /* Right, 4 columns: text in 1-7. */
+  .work .decision[data-side='right'][data-span='4'] > * {
+    grid-column: 1 / span 7;
+  }
+
+  .work .decision[data-side='right'][data-span='4'] > .decision-picture {
+    grid-column: 9 / -1;
+  }
+
+  /* Left, 7 columns: text in 8-12, set in by a gutter so it does not run into the picture. */
+  .work .decision[data-side='left'][data-span='7'] > * {
+    grid-column: 8 / -1;
+    padding-inline-start: var(--gutter);
+  }
+
+  .work .decision[data-side='left'][data-span='7'] > .decision-picture {
+    grid-column: 1 / span 7;
+    padding-inline-start: 0;
+  }
+
+  .work-also {
+    grid-column: 1 / span 6;
+  }
+
+  .work-earlier {
+    grid-column: 8 / -1;
+    align-self: start;
+  }
+}

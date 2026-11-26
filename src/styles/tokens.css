@@ -1,0 +1,98 @@
+/* Design tokens: the page's whole palette, type scale and spacing. Every stylesheet reads them from here. */
+:root {
+  /* Colour */
+  /* dark field (first screen, Projects) */
+  --bg: #111111;
+  --surface: #1c1c1c;
+  --track: #2e2e2e;
+  --ink: #f2f2f2;
+  --muted: #8f8f8f;
+  /* the one accent: the primary action and small markers */
+  --accent: #a08672;
+  --accent-ink: #111111;
+  /* the inverted field (Work, About, Stack) */
+  --paper: #f2f2f2;
+  --paper-ink: #111111;
+  --paper-soft: #5c5c5c;
+  /* run states, colour only for meaning */
+  --fail: #b0201c;
+  --ok: #2a7350;
+  --fail-text: #ff8078;   /* failed text on dark surfaces */
+  --ok-text: #7bd3a1;     /* succeeded text on dark surfaces */
+  /* router tiers: one blue, stepped in the cascade's order (local, economy, frontier), never by price; marks only, never text */
+  --tier-local: #2370cd;        /* dark field: brighter down the cascade */
+  --tier-economy: #519ced;
+  --tier-frontier: #9dc8f7;
+  --tier-local-paper: #257de0;  /* paper field: darker down the cascade */
+  --tier-economy-paper: #1b64be;
+  --tier-frontier-paper: #0e3d7e;
+
+  /* Type */
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);   /* 13-14px, the floor */
+  --step-body:  clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);    /* 17-19px */
+  --step-lead:  clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);      /* 20-26px */
+  --step-head:  clamp(2.5rem, 1.2rem + 5vw, 5.5rem);           /* section set pieces */
+  /* --step-display: the statement, each pair fitted to the width by script. From 768px up: 9-14vw, also
+     bounded by the viewport height. Below 768px: up to 26vw per pair, with the height reserved for the largest
+     pair. --display-phone is the size below 768px with script off, when only the resting name shows: the
+     largest at which the name's widest line (3.49em) fits the 320px content width (88.75vw). */
+  --display-min: 9vw;
+  --display-max: 14vw;
+  --display-phone: 24.5vw;
+  --display-overshoot: 0.12em;   /* room above and below the statement's masked lines for accents and tails */
+  --display-line-gap: 0.12;      /* em between the statement's two lines, so a Q's tail clears the line below */
+
+  /* Layout */
+  --margin: clamp(1.125rem, 1.95vw, 1.75rem);
+  --gutter: clamp(1rem, 1.7vw, 1.5rem);
+  --section: clamp(5rem, 9vw, 8.5rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --measure: 36em;               /* longest line of running text */
+
+  /* Components */
+  --target: 2.75rem;             /* 44px, the smallest touch target */
+  --ring: 3px;                   /* focus ring width and offset */
+  --bar: 0.25rem;                /* step status bar and attempt marks */
+  --stamp: 5.5em;                /* the time column of the run log */
+  --figure-note: 22em;           /* the block of numbers beside the router figure */
+  --figure-lane: 3.5rem;         /* a router lane's dots on a phone */
+  --range-block: 22em;           /* the quality-target block in the Projects transport, at most */
+  --range-track: 8rem;           /* the quality-target range's shortest track */
+  --range-value: 2.5em;          /* the quality-target value, "0.95", so the range never shifts */
+  --leading-lead: 1.35;          /* lead-size lines that sit close: the thesis line, the stack rows */
+  --run-label: 11.64em;          /* the primary button's longest label, "Loading 1,250 prompts…", so no label rewraps the controls */
+  --pause-label: 3.81em;         /* Pause's longest label, "Resume" */
+
+  /* The first screen from 64rem: its height from the page top to the step strip's foot, less the statement's,
+     so the statement can take what is left of the first viewport, within 9-14vw (first-screen.css; the script's
+     fold check in statement.ts lands on the same size). It steps with the rows the controls take and the role
+     line: 64-70rem four control rows and the role on two lines; 70-82.5rem four rows; 82.5-85.375rem three;
+     from 85.375rem (1366px) two. */
+  --fold-rest: 43rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 70rem) {
+  :root {
+    --fold-rest: 39.45rem;
+  }
+}
+
+@media (min-width: 82.5rem) {
+  :root {
+    --fold-rest: 36.3rem;
+  }
+}
+
+@media (min-width: 85.375rem) {
+  :root {
+    --fold-rest: 33.05rem;
+  }
+}

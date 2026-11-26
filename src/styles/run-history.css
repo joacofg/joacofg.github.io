@@ -1,0 +1,404 @@
+/* The run history: a contact sheet on the dark field, under the first screen.
+   Every rule is scoped under .run-history; the rows come from
+   src/ui/contact-sheet.ts as HTML strings, so these are global, not Astro-scoped.
+   Borders, table lines and monospace appear only inside the [data-ui] roots. */
+
+.run-history {
+  background: var(--bg);
+  color: var(--ink);
+  row-gap: var(--space-3);
+  padding-block: var(--section);
+}
+
+.run-history run-history {
+  display: contents;
+}
+
+.run-history > run-history > * {
+  grid-column: 1 / -1;
+}
+
+.run-history .sheet-heading {
+  font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+  font-weight: 800;
+  font-size: var(--step-head);
+  line-height: 0.88;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+.run-history .sheet-lede {
+  max-width: var(--measure);
+  font-size: var(--step-lead);
+  margin-block-end: var(--space-4);
+}
+
+.run-history .sheet {
+  list-style: none;
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* Title line: a real button (the disclosure's summary), at least 44 px tall. */
+.run-history .sheet-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding-block: var(--space-2);
+  list-style: none;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition:
+    text-decoration-color 180ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+.run-history .sheet-title::-webkit-details-marker {
+  display: none;
+}
+
+.run-history .sheet-title:hover {
+  text-decoration-color: currentColor;
+}
+
+.run-history .sheet-title:active {
+  transform: scale(0.99);
+}
+
+.run-history .sheet-cue {
+  flex: none;
+  color: var(--muted);
+  font-weight: 400;
+  transition: color 180ms var(--ease-out);
+}
+
+.run-history .sheet-title:hover .sheet-cue {
+  color: var(--ink);
+}
+
+.run-history .sheet-cue-close,
+.run-history details[open] .sheet-cue-open {
+  display: none;
+}
+
+.run-history details[open] .sheet-cue-close {
+  display: inline;
+}
+
+/* Frames: legible miniatures of each step, printed light on the dark field. */
+.run-history .sheet-frames {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.run-history .frame {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: var(--step-small);
+  line-height: 1.4;
+}
+
+.run-history .frame-bar {
+  display: block;
+  height: var(--bar);
+  margin-block-end: var(--space-1);
+  background: var(--ok);
+}
+
+.run-history .frame[data-status='failed'] .frame-bar {
+  background: var(--fail);
+}
+
+.run-history .frame-name {
+  font-weight: 600;
+}
+
+.run-history .frame-app,
+.run-history .frame-time {
+  color: var(--paper-soft);
+}
+
+.run-history .frame-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.run-history .frame-word {
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.run-history .frame[data-status='failed'] .frame-word {
+  color: var(--fail);
+}
+
+/* The outbox delivered its facts either way; its bar and its note carry the workflow's health. */
+.run-history .frame[data-frame='outbox'] .frame-word {
+  color: var(--paper-ink);
+}
+
+.run-history .frame-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.run-history .frame-attempts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.run-history .frame-marks {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.run-history .frame-marks [data-mark] {
+  width: calc(var(--bar) * 2);
+  height: calc(var(--bar) * 2);
+  background: var(--fail);
+}
+
+.run-history .frame-marks [data-mark='ok'] {
+  background: var(--ok);
+}
+
+/* A step that never ran is unexposed: the dark tone, its name and "Not run". */
+.run-history .frame[data-exposure='unexposed'] {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.run-history .frame[data-exposure='unexposed'] .frame-bar {
+  background: var(--track);
+}
+
+.run-history .frame[data-exposure='unexposed'] :is(.frame-app, .frame-word) {
+  color: var(--muted);
+}
+
+.run-history .frame[data-exposure='unexposed'] .frame-word {
+  font-weight: 400;
+}
+
+/* A filed run's row waits unexposed, under a cover of the unexposed tone,
+   until it first comes into view (src/ui/run-history.ts). Then its frames
+   expose one after another, a short shutter wipe left to right, and the cover
+   is gone for good. Transform only. */
+@keyframes frame-shutter {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.run-history [data-exposing] .frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  transform-origin: right center;
+}
+
+.run-history [data-exposing='playing'] .frame::after {
+  animation: frame-shutter 260ms var(--ease-expo) both;
+}
+
+.run-history [data-exposing='playing'] .frame:nth-child(2)::after {
+  animation-delay: 80ms;
+}
+
+.run-history [data-exposing='playing'] .frame:nth-child(3)::after {
+  animation-delay: 160ms;
+}
+
+.run-history [data-exposing='playing'] .frame:nth-child(4)::after {
+  animation-delay: 240ms;
+}
+
+.run-history [data-exposing='playing'] .frame:nth-child(5)::after {
+  animation-delay: 320ms;
+}
+
+.run-history [data-exposing='playing'] .frame:nth-child(6)::after {
+  animation-delay: 400ms;
+}
+
+/* Reduced motion: no cover and no wipe; the frames are simply visible. */
+@media (prefers-reduced-motion: reduce) {
+  .run-history [data-exposing] .frame::after {
+    content: none;
+  }
+}
+
+/* The enlargement: the row's two key frames at reading size. */
+.run-history .sheet-enlarged {
+  display: grid;
+  align-items: start;
+  gap: var(--space-2);
+  margin-block: var(--space-2) var(--space-3);
+}
+
+.run-history .key-frame {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: var(--step-small);
+}
+
+.run-history .key-title {
+  font-size: var(--step-body);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.run-history .key-result {
+  font-size: var(--step-body);
+}
+
+.run-history .key-note {
+  color: var(--paper-soft);
+}
+
+.run-history [data-ui] code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: var(--step-small);
+}
+
+/* Long lines (the signature) wrap inside the frame; nothing scrolls sideways. */
+.run-history .key-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.run-history .key-attempts {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.run-history .key-attempts th,
+.run-history .key-attempts td {
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  text-align: start;
+  vertical-align: top;
+  border-block-end: calc(var(--bar) / 4) solid var(--paper-soft);
+}
+
+.run-history .key-attempts th {
+  font-weight: 600;
+}
+
+/* Only the result wraps; the headings, the number, the phase and the time keep to one line. */
+.run-history .key-attempts th,
+.run-history .key-attempts td:not([data-result]) {
+  white-space: nowrap;
+}
+
+/* Under 375 px the four columns sit closer, so at 360 px they fit the frame on one line each. */
+@media (max-width: 23.4rem) {
+  .run-history .key-attempts th,
+  .run-history .key-attempts td {
+    padding-inline-end: var(--space-1);
+  }
+}
+
+/* Under 360 px they fit only if every cell, headings included ("Engine time" on two
+   lines), may wrap, between words only ("micro-retry" at its hyphen), never inside one. */
+@media (max-width: 22.49rem) {
+  .run-history .key-attempts th,
+  .run-history .key-attempts td {
+    overflow-wrap: normal;
+  }
+
+  .run-history .key-attempts th,
+  .run-history .key-attempts td:not([data-result]) {
+    white-space: normal;
+  }
+}
+
+.run-history .key-attempts td[data-result] {
+  width: 100%;
+}
+
+.run-history .key-attempts td[data-result='fail'] {
+  color: var(--fail);
+}
+
+.run-history .key-attempts td[data-result='ok'] {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* "Show all N runs": a phone-only button. */
+.run-history .sheet-more {
+  justify-self: stretch;
+  min-height: var(--target);
+  padding-inline: var(--space-3);
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 180ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+.run-history .sheet-more:hover {
+  background: var(--track);
+}
+
+.run-history .sheet-more:active {
+  transform: scale(0.97);
+}
+
+/* Phone: the newest rows only, until "Show all" (PHONE_ROWS in src/ui/run-history.ts). */
+@media (max-width: 47.99rem) {
+  .run-history[data-collapsed] .sheet-row:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .run-history .sheet-more {
+    display: none;
+  }
+
+  .run-history .sheet-frames {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Desktop: one strict row of six frames per run; the key frames side by side. */
+@media (min-width: 64rem) {
+  .run-history .sheet-frames {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .run-history .sheet-enlarged {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

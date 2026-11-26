@@ -1,0 +1,105 @@
+---
+import { Picture } from 'astro:assets';
+import '../styles/projects.css';
+import RouterFigure from './RouterFigure.astro';
+import { site } from '../content/site';
+import { loadRouterData } from '../data/router';
+import { thesisLine } from '../engine/router/view';
+import evaluation from '../assets/shots/nebula-evaluation.png';
+import observability from '../assets/shots/nebula-observability.png';
+
+// Build-time text: the thesis line is read from the replay data, never typed, so it reads the same with script off.
+const data = await loadRouterData();
+const repoLabel = site.nebulaRepo.replace(/^https:\/\//, '');
+
+const intro =
+  'Nebula is the LLM gateway I built for my thesis. Its router sends each prompt to the cheapest model that can answer it: a local model, an economy model or a frontier model.';
+const notes = [
+  'The figure above replays the whole corpus with thresholds fitted on it. The thesis numbers are cross-validated instead, so they can come out a little lower than the figure\'s.',
+  'Cosine similarity did not track answer quality, so I replaced it with two LLM judges.',
+  '1,000 Spanish and 250 English prompts. No production users.',
+];
+
+// The console exists only in Spanish; each capture says in English what it shows.
+const shots = [
+  {
+    id: 'evaluation',
+    src: evaluation,
+    alt: "Nebula's router evaluation screen: a curve of answer quality against cost per 1,000 prompts, with the chosen operating point at a 0.95 quality target, 31% cheaper than sending everything to the frontier model, and how the prompts split across the local, economy and frontier tiers.",
+    caption:
+      "The router's quality-against-cost curve, with the operating point chosen at a 0.95 target, in the console I built in Spanish for the thesis.",
+  },
+  {
+    id: 'observability',
+    src: observability,
+    alt: "Nebula's observability screen: a log of nine requests with the tier and model each one went to, and a panel showing why one request went to the economy model: its local score of 0.7574 fell short of the 0.76 threshold and its economy score of 0.9042 cleared 0.90.",
+    caption: 'The request log, with the tier each request went to, and why one request went to the economy model.',
+  },
+] as const;
+
+// From 64rem each capture takes nine of the twelve columns; below, the full width.
+const sizes = '(min-width: 64rem) 75vw, 100vw';
+// The <img> a browser without srcset falls back to: wide enough for a desktop screen, not the 2880 original.
+const FALLBACK_WIDTH = 1440;
+---
+
+<section id="projects" class="projects grid" aria-labelledby="projects-title">
+  <h2 id="projects-title" class="projects-heading" data-reveal="line"><span>THE GATEWAY I BUILT.</span></h2>
+  <div class="projects-intro" data-reveal>
+    <p>{intro}</p>
+    <p><a class="projects-repo" href={site.nebulaRepo}>{repoLabel}</a></p>
+  </div>
+
+  <projects-router class="projects-instrument">
+    <RouterFigure size="full" reveal />
+    <div class="projects-controls scripted" data-reveal>
+      <div class="projects-target">
+        <label class="projects-target-label" for="projects-target">Quality target</label>
+        <input
+          class="projects-range"
+          id="projects-target"
+          type="range"
+          min="0.90"
+          max="0.95"
+          step="0.01"
+          value="0.95"
+          data-testid="quality-target"
+        />
+        <output class="projects-target-value" for="projects-target" data-testid="quality-target-value">0.95</output>
+      </div>
+      <button class="button-primary" type="button" data-testid="projects-run">Route the prompts</button>
+      <button class="chip" type="button" data-testid="projects-pause">Pause</button>
+      <button class="chip" type="button" data-testid="projects-reset">Reset</button>
+    </div>
+    <p class="visually-hidden" aria-live="polite"></p>
+  </projects-router>
+
+  <div class="projects-notes" data-reveal-items>
+    <p class="projects-thesis" data-testid="thesis-line">{thesisLine(data.nested)}</p>
+    {notes.map((note) => <p>{note}</p>)}
+  </div>
+
+  {
+    shots.map(({ id, src, alt, caption }) => (
+      <figure class="projects-shot" data-shot={id} data-reveal="picture">
+        <Picture
+          src={src}
+          alt={alt}
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={[640, 1024, 1440, 2160]}
+          width={FALLBACK_WIDTH}
+          height={Math.round((FALLBACK_WIDTH * src.height) / src.width)}
+          sizes={sizes}
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption>{caption}</figcaption>
+      </figure>
+    ))
+  }
+</section>
+
+<script>
+  import '../ui/projects-router';
+</script>

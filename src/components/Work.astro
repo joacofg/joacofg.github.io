@@ -1,0 +1,59 @@
+---
+import '../styles/work.css';
+import Decision from './Decision.astro';
+import { alsoShipped, decisions, work, type Decision as DecisionData, type FragmentId } from '../content/decisions';
+import { seededRuns } from '../content/seeded-runs';
+import { signedFailure } from '../ui/contact-sheet';
+import {
+  connectionFragment,
+  raceFragment,
+  retryPolicyFragment,
+  shotPicture,
+  signedEventFragment,
+} from '../ui/work-fragments';
+
+// The signed event is the one the run history shows for its recovered run: same engine, same signature.
+const recovered = seededRuns().find((r) => r.scenario === 'rate_limit')!;
+const signed = (await signedFailure(recovered))!;
+
+const FRAGMENTS: Record<FragmentId, () => string> = {
+  'retry-policy': () => retryPolicyFragment(),
+  'signed-event': () => signedEventFragment(recovered, signed),
+  connection: connectionFragment,
+  race: () => raceFragment(),
+};
+
+// Real captures, when there are any, are dropped into src/assets/shots/ and named by a decision's picture.
+const shots = import.meta.glob<ImageMetadata>('../assets/shots/*.png', { eager: true, import: 'default' });
+
+function picture({ picture: p }: DecisionData): string {
+  if (p.kind === 'fragment') return FRAGMENTS[p.id]();
+  const shot = shots[`../assets/shots/${p.src}`];
+  if (!shot) throw new Error(`Work: no capture at src/assets/shots/${p.src}`);
+  return shotPicture({ src: shot.src, alt: p.alt, width: shot.width, height: shot.height });
+}
+
+// Neighbours never share a composition: the picture changes side and width.
+const LAYOUTS = [
+  { side: 'right', span: 5 },
+  { side: 'left', span: 6 },
+  { side: 'right', span: 4 },
+  { side: 'left', span: 7 },
+] as const;
+---
+
+<section id="work" class="work grid" aria-labelledby="work-title">
+  <h2 id="work-title" class="work-heading" data-reveal="line"><span>{work.heading}</span></h2>
+  <p class="work-intro" data-testid="work-intro" data-reveal>{work.intro}</p>
+  <div class="work-decisions">
+    {decisions.map((d, i) => <Decision decision={d} picture={picture(d)} {...LAYOUTS[i]} />)}
+  </div>
+  <div class="work-also">
+    <h3 class="work-also-title" data-reveal>Also shipped</h3>
+    <ul class="work-also-list" data-testid="also-shipped" data-reveal-items>
+      {alsoShipped.map((thing) => <li>{thing}</li>)}
+    </ul>
+    <p class="work-stack" data-reveal>{work.stack}</p>
+  </div>
+  <p class="work-earlier" data-reveal>{work.earlier}</p>
+</section>

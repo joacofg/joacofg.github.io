@@ -1,0 +1,172 @@
+/* About, on the paper field: the three titles as a dated list on one side,
+   the relay drawing large on the other. Not Work's composition: the dates are
+   set in display type as the list's spine, and the picture is a drawing in the
+   paper's own ink, not an interface on the dark field. Every rule is scoped
+   under .about; the drawing comes from src/ui/relay-ladder.ts as an SVG
+   string, so these are global, not Astro-scoped. */
+
+.about {
+  background: var(--paper);
+  color: var(--paper-ink);
+  padding-block: var(--section);
+  row-gap: var(--space-5);
+}
+
+.about > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.about-heading,
+.about-titles time {
+  font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+/* The dates below are set in the same face and size: extra room keeps the heading apart from them. */
+.about-heading {
+  font-size: var(--step-head);
+  margin-block-end: var(--space-4);
+}
+
+/* --- The path: three titles, then the education ------------------------------ */
+
+.about-path {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+}
+
+.about-titles {
+  list-style: none;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.about-titles li {
+  display: grid;
+  gap: var(--space-2);
+  max-width: var(--measure);
+}
+
+.about-titles time {
+  display: block;
+  font-size: var(--step-head);
+}
+
+.about-titles h3,
+.about-education h3 {
+  font-size: var(--step-lead);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.about-where {
+  margin-block-start: calc(var(--space-5) * -0.5);
+  font-weight: 600;
+}
+
+.about-education {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+}
+
+.about-degree {
+  display: block;
+  font-weight: 600;
+}
+
+/* An inline link: padded to a 44 px target without moving the line. */
+.about-education a {
+  padding-block: 0.75rem;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* --- The drawing -------------------------------------------------------------- */
+
+.about-figure {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.about .relay-ladder {
+  width: 100%;
+  height: auto;
+  stroke: var(--paper-ink);
+  stroke-width: 2;
+}
+
+.about .relay-ladder .ladder-rail {
+  stroke-width: 3;
+}
+
+/* The coil of the retried step: the accent (3:1 on the paper), drawn heavier so it reads as a mark. */
+.about .relay-ladder [data-accent] {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+
+.about .relay-ladder text {
+  fill: var(--paper-ink);
+  stroke: none;
+  font-family: 'Public Sans', system-ui, sans-serif;
+  font-weight: 600;
+}
+
+/* Tags and rail names are the drawing's references, not its subject: the soft ink (5.9:1), regular weight. */
+.about .relay-ladder .ladder-tag {
+  fill: var(--paper-soft);
+  font-weight: 400;
+}
+
+/* One drawing per width, each with 16-unit labels that render at 14 px or more:
+   the narrow one (300 units) below 40rem, from a 284 px column on a 320 px screen
+   (15.1 px) and capped at 24rem (20.5 px); the wide one (600 units) from 40rem,
+   where its column is at least 569 px (15.2 px). */
+.about .relay-ladder[data-layout='narrow'] {
+  max-width: 24rem;
+}
+
+.about .relay-ladder[data-layout='wide'] {
+  display: none;
+  max-width: 50rem;
+}
+
+@media (min-width: 40rem) {
+  .about .relay-ladder[data-layout='narrow'] {
+    display: none;
+  }
+
+  .about .relay-ladder[data-layout='wide'] {
+    display: block;
+  }
+}
+
+.about-figure figcaption {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+}
+
+.about-caption {
+  font-size: var(--step-lead);
+  line-height: 1.35;
+}
+
+/* --- Desktop: the list in five columns, the drawing in the other seven -------- */
+
+@media (min-width: 64rem) {
+  .about-path {
+    grid-column: 1 / span 5;
+  }
+
+  .about-figure {
+    grid-column: 6 / -1;
+  }
+}

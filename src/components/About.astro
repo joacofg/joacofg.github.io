@@ -1,0 +1,75 @@
+---
+import '../styles/about.css';
+import { RUNGS, relayLadderSvg } from '../ui/relay-ladder';
+
+const retried = RUNGS.find((r) => r.retried)!.name;
+
+// Oldest first: three titles at one company in fifteen months.
+const titles = [
+  {
+    title: 'Support & Integrations Engineer',
+    date: 'Jun 2025',
+    datetime: '2025-06',
+    what: 'I built client automations and integrations across CRMs, ERPs, WhatsApp and databases, and looked after the quality of our AI agents.',
+  },
+  {
+    title: 'Lead Support & Integrations Engineer',
+    date: 'Jan 2026',
+    datetime: '2026-01',
+    what: 'I became technical lead of a team of 10 and took on the most complex, high-sensitivity automations myself.',
+  },
+  {
+    title: 'Software Engineer',
+    date: 'Sep 2026',
+    datetime: '2026-09',
+    what: 'I moved to engineering, where I lead development of Darwin Workflows, the in-house automation engine.',
+  },
+];
+---
+
+<section id="about" class="about grid" aria-labelledby="about-title">
+  <h2 id="about-title" class="about-heading" data-reveal="line"><span>FIFTEEN MONTHS, THREE TITLES.</span></h2>
+
+  <div class="about-path">
+    <ol class="about-titles" data-testid="titles" data-reveal-items>
+      {
+        titles.map(({ title, date, datetime, what }) => (
+          <li>
+            <time datetime={datetime}>{date}</time>
+            <h3>{title}</h3>
+            <p>{what}</p>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="about-where" data-reveal>All at Darwin AI, Buenos Aires.</p>
+
+    <div class="about-education" data-testid="education" data-reveal>
+      <h3>Education</h3>
+      <p>
+        <span class="about-degree">B.S. in Computer Engineering</span>
+        Universidad de Belgrano, 2022 to 2026. My thesis is <a href="#projects">Nebula</a>.
+      </p>
+      <p>
+        <span class="about-degree">Electromechanical Technician</span>
+        Instituto León XIII, 2016 to 2021.
+      </p>
+      <p>Linux was my main operating system for years, from about the age of 14.</p>
+    </div>
+  </div>
+
+  <figure class="about-figure" data-reveal="picture">
+    <Fragment set:html={relayLadderSvg('wide')} />
+    <Fragment set:html={relayLadderSvg('narrow')} />
+    <figcaption>
+      <p class="about-caption">
+        Before computer engineering I trained as an electromechanical technician. A relay ladder was the first
+        automation I learned to read.
+      </p>
+      <p class="about-key">
+        This is the workflow at the top of the page, drawn as one: each rung is a step and closes on the one before
+        it. The bronze coil is {retried}, the step the first run retries.
+      </p>
+    </figcaption>
+  </figure>
+</section>

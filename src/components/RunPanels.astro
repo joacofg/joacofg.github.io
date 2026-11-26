@@ -1,0 +1,35 @@
+---
+import type { WorkflowDef } from '../engine/workflow/types';
+import type { RunView } from '../engine/workflow/view';
+import { renderLane } from '../ui/outbox-lane';
+import { renderLog } from '../ui/run-log';
+import { renderSteps } from '../ui/step-strip';
+
+/**
+ * The step strip, the run log and the outbox lane of one run, written once for
+ * both uses: `live` is the idle run the stage redraws as the visitor's run
+ * plays (run-stage.ts finds it by its test ids); otherwise it is the finished
+ * run the page shows without script.
+ */
+interface Props {
+  view: RunView;
+  workflow: WorkflowDef;
+  live: boolean;
+}
+
+const { view, workflow, live } = Astro.props;
+const strip = live ? `Steps of ${workflow.name}` : `Steps of a finished run of ${workflow.name}`;
+---
+
+<div class:list={['run-panels', { scripted: live }]}>
+  <ol class="strip" data-testid={live ? 'step-strip' : 'static-strip'} aria-label={strip} set:html={renderSteps(view, workflow)} />
+  <div class="panel log-panel">
+    <p class="panel-title">Run log</p>
+    <ol class="log" data-testid={live ? 'run-log' : undefined} set:html={renderLog(view)} />
+  </div>
+  <div class="panel lane" data-testid={live ? 'outbox-lane' : undefined}>
+    <p class="panel-title">Outbox</p>
+    <p class="panel-note">Run facts, delivered on the next engine minute.</p>
+    <div data-lane={live ? '' : undefined} set:html={renderLane(view)} />
+  </div>
+</div>

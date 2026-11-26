@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- A J built from three rectangles in the accent ink on the accent field (the page's palette). -->
+  <rect width="16" height="16" fill="#a08672"/>
+  <g fill="#111111">
+    <rect x="9" y="3" width="3" height="10"/>
+    <rect x="4" y="10" width="8" height="3"/>
+    <rect x="4" y="8" width="3" height="5"/>
+  </g>
+</svg>

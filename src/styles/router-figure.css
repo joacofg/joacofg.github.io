@@ -1,0 +1,409 @@
+/* The router figure, at both sizes: the first screen's strip and the
+   Projects section's full size. Every rule is scoped under router-figure;
+   the page around it places it. */
+
+/* Router figure: the cascade's entry point, two gates and three lanes on one
+   --surface block, then the saving and the share answered well. The canvas
+   under the text draws the lines and the dots from this layout. */
+router-figure {
+  display: block;
+  align-self: start;
+  background: var(--surface);
+  color: var(--ink);
+  padding: var(--space-3);
+  font-size: var(--step-small);
+}
+
+/* From 64rem: Nebula's stair. Columns: entry, local gate, economy gate, lanes
+   (bin and label), numbers; one row per lane. */
+router-figure .router-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: repeat(3, auto);
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+}
+
+router-figure .router-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+router-figure .router-entry {
+  grid-column: 1;
+  grid-row: 1;
+  width: calc(var(--bar) * 2);
+  height: calc(var(--bar) * 2);
+  background: var(--ink);
+}
+
+router-figure .router-gate {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--track);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+router-figure .router-gate[data-gate='local'] {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+router-figure .router-gate[data-gate='economy'] {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+router-figure .router-gate-name {
+  font-weight: 600;
+}
+
+/* The gate's --track block is one step lighter than --surface: --muted there is 4.2:1, under AA,
+   so the threshold is in the ink and set apart from the gate's name by weight alone. */
+router-figure .router-threshold {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+router-figure .router-lanes {
+  grid-column: 4 / span 2;
+  grid-row: 1 / span 3;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  list-style: none;
+}
+
+router-figure .router-lane {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+router-figure .router-bin {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
+}
+
+router-figure .router-lane-label {
+  position: relative;
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  column-gap: var(--space-2);
+  align-items: baseline;
+  line-height: 1.3;
+}
+
+router-figure .router-swatch {
+  width: calc(var(--bar) * 2);
+  height: calc(var(--bar) * 2);
+}
+
+router-figure [data-tier='local'] .router-swatch {
+  background: var(--tier-local);
+}
+
+router-figure [data-tier='economy'] .router-swatch {
+  background: var(--tier-economy);
+}
+
+router-figure [data-tier='frontier'] .router-swatch {
+  background: var(--tier-frontier);
+}
+
+router-figure .router-lane-name {
+  font-weight: 600;
+}
+
+router-figure .router-lane-count {
+  grid-column: 2;
+  font-variant-numeric: tabular-nums;
+}
+
+router-figure .router-lane-name + .router-lane-count {
+  grid-column: auto;
+}
+
+router-figure .router-lane-model {
+  grid-column: 2 / span 2;
+  color: var(--muted);
+}
+
+router-figure .router-numbers {
+  position: relative;
+  grid-column: 6;
+  grid-row: 1 / span 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: var(--space-1) var(--space-3);
+  width: var(--figure-note);
+}
+
+/* The saving at display size, the two lines that explain it beside it, the counts under both. */
+router-figure .router-big {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: end;
+  display: grid;
+  font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+  font-weight: 800;
+  font-size: var(--step-head);
+  line-height: 0.88;
+  min-height: 1lh;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* On a phone the saving and an unseen "00%" share one cell, so the column is
+   as wide from the start as it will ever be and the lines beside it never
+   rewrap (the block grew a line when the first prompt landed). Wider, the
+   lines beside it have room either way, and the strip keeps its look. */
+router-figure .router-big > * {
+  grid-area: 1 / 1;
+}
+
+router-figure .router-big-room {
+  visibility: hidden;
+}
+
+@media (min-width: 48rem) {
+  router-figure .router-big-room {
+    display: none;
+  }
+}
+
+/* Until a prompt has landed there is no saving to show: the block keeps its
+   size, and only "Not routed yet." is visible. */
+router-figure .router-numbers[data-idle] :is(.router-big, .router-note, .router-quality) {
+  visibility: hidden;
+}
+
+router-figure .router-note {
+  grid-column: 2;
+  align-self: end;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+router-figure .router-model {
+  white-space: nowrap;
+}
+
+router-figure .router-quality {
+  grid-column: 2;
+  line-height: 1.3;
+}
+
+router-figure .router-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+router-figure .router-counts,
+router-figure .router-error {
+  grid-column: 1 / -1;
+}
+
+router-figure .router-counts {
+  font-variant-numeric: tabular-nums;
+}
+
+router-figure .router-error {
+  grid-row: 1 / span 3;
+}
+
+router-figure .router-mark {
+  display: inline-block;
+  width: calc(var(--bar) * 2);
+  height: calc(var(--bar) * 2);
+  margin-inline-end: var(--space-1);
+  background: var(--ink);
+}
+
+router-figure .router-mark[data-mark='hollow'] {
+  background: none;
+  border: calc(var(--bar) / 2) solid var(--ink);
+}
+
+router-figure .router-error {
+  font-weight: 600;
+}
+
+/* A sample prompt's text, riding with its dot. */
+router-figure .router-ride {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.router-static {
+  grid-column: 1 / -1;
+  max-width: var(--measure);
+}
+
+/* Below desktop width the router figure is a trunk down the left edge
+   instead of Nebula's stair, which needs the width of a desktop. */
+@media (max-width: 63.99rem) {
+  /* The router figure: a trunk down the left edge through both gates, each
+     lane a row at full width with its label over its dots, then the numbers. */
+  router-figure .router-body {
+    grid-template-columns: var(--space-3) minmax(0, 1fr);
+    grid-template-rows: none;
+    column-gap: var(--space-2);
+    row-gap: var(--space-2);
+  }
+
+  router-figure .router-entry {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  router-figure .router-gate {
+    flex-direction: row;
+    gap: var(--space-2);
+    justify-self: start;
+  }
+
+  router-figure .router-gate[data-gate='local'] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  router-figure .router-gate[data-gate='economy'] {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  router-figure .router-lanes {
+    grid-column: 2;
+    grid-row: 3 / span 4;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  router-figure .router-lane {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-1);
+  }
+
+  router-figure .router-lane[data-tier='local'] {
+    grid-row: 1;
+  }
+
+  router-figure .router-lane[data-tier='economy'] {
+    grid-row: 3;
+  }
+
+  router-figure .router-lane[data-tier='frontier'] {
+    grid-row: 4;
+  }
+
+  router-figure .router-lane-label {
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: auto auto auto auto;
+  }
+
+  router-figure .router-lane-model {
+    grid-column: auto;
+  }
+
+  router-figure .router-bin {
+    grid-column: 1;
+    grid-row: 2;
+    height: var(--figure-lane);
+  }
+
+  router-figure .router-numbers {
+    grid-column: 1 / -1;
+    grid-row: 7;
+    width: auto;
+    padding-block-start: var(--space-2);
+  }
+}
+
+
+/* Full size (the Projects section): body type, taller lanes so the dots can
+   be larger (MAX_PITCH in router-geometry.ts), and from 64rem the numbers
+   under the lanes instead of beside them, so the lanes get the width. */
+router-figure[data-size='full'] {
+  padding: var(--space-4);
+  font-size: var(--step-body);
+}
+
+@media (min-width: 64rem) {
+  router-figure[data-size='full'] .router-body {
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+    grid-template-rows: repeat(3, minmax(calc(var(--space-5) * 3), auto)) auto;
+  }
+
+  router-figure[data-size='full'] .router-numbers {
+    grid-column: 4 / -1;
+    grid-row: 4;
+    width: auto;
+    padding-block-start: var(--space-4);
+  }
+
+  /* Each lane's label sits at its mouth, on one line over where its dots start,
+     so the label, the route that ends there and the dots read as one thing;
+     the lanes take the whole width after the gates. */
+  router-figure[data-size='full'] .router-body {
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+  }
+
+  router-figure[data-size='full'] .router-lanes {
+    grid-column: 4 / -1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  router-figure[data-size='full'] .router-lane {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    row-gap: var(--space-1);
+  }
+
+  router-figure[data-size='full'] .router-lane-label {
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: repeat(4, auto);
+  }
+
+  router-figure[data-size='full'] .router-lane-model {
+    grid-column: auto;
+  }
+
+  router-figure[data-size='full'] .router-bin {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  router-figure[data-size='full'] .router-bin {
+    height: calc(var(--figure-lane) * 1.5);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  router-figure[data-size='full'] {
+    padding: var(--space-3);
+  }
+}

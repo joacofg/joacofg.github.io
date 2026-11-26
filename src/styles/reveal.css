@@ -1,0 +1,63 @@
+/* Section parts enter once, when they first come into view (src/ui/reveal.ts):
+   rising with opacity, staggered by --reveal-delay. Transform and opacity only.
+   The hidden state needs the `js` class, set by the head's inline script before
+   the first paint, and no reduced motion: without script, or with reduced
+   motion, every part is simply where it belongs. A part waiting to enter is
+   dimmed to 40%, never hidden, so it can still be read where the observer
+   never fires (a capture that does not scroll, a print).
+   - [data-reveal]: a block of text, rising 24px.
+   - [data-reveal='picture']: a picture or figure, rising 32px, a little slower.
+   - [data-reveal='line']: a display heading, its line rising from behind its
+     own baseline, as the statement does. Its one child is the line.
+   - [data-reveal-items]: a list whose rows enter one after another, 16px. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal]:not([data-reveal='line']),
+  .js [data-reveal-items] > * {
+    opacity: 0.4;
+    transform: translateY(24px);
+    transition:
+      opacity 700ms var(--ease-out) var(--reveal-delay, 0ms),
+      transform 900ms var(--ease-expo) var(--reveal-delay, 0ms);
+  }
+
+  .js [data-reveal-items] > * {
+    transform: translateY(16px);
+  }
+
+  .js [data-reveal='picture'] {
+    transform: translateY(32px);
+    transition-duration: 900ms, 1100ms;
+  }
+
+  /* The mask: room above and below the line for accents and tails, given back by the margins. */
+  .js [data-reveal='line'] {
+    overflow: hidden;
+    padding-block: var(--display-overshoot);
+    margin-block: calc(var(--display-overshoot) * -1);
+  }
+
+  .js [data-reveal='line'] > * {
+    display: block;
+    transform: translateY(calc(100% + 2 * var(--display-overshoot)));
+    transition: transform 900ms var(--ease-out) var(--reveal-delay, 0ms);
+  }
+
+  .js [data-reveal].is-in,
+  .js [data-reveal-items] > .is-in,
+  .js [data-reveal='line'].is-in > * {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* On paper every part is in place, entered or not (and over any entrance still running). */
+@media print {
+  .js [data-reveal],
+  .js [data-reveal-items] > *,
+  .js [data-reveal='line'] > * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

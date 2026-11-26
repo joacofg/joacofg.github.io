@@ -1,0 +1,749 @@
+/* The first screen: statement, controls, strip, log and outbox lane.
+   Every rule is scoped under .first-screen; the strip, log and lane markup
+   comes from src/ui/*.ts as HTML strings, so these are global, not Astro-scoped. */
+
+/* The field takes the run's state; free text follows the field's ink. */
+.first-screen {
+  --field: var(--bg);
+  --field-ink: var(--ink);
+  --field-soft: var(--muted);
+  background: var(--field);
+  color: var(--field-ink);
+  row-gap: var(--space-3);
+  padding-block: var(--space-2) var(--space-5);
+  transition:
+    background-color 180ms var(--ease-out),
+    color 180ms var(--ease-out);
+}
+
+.first-screen[data-state='fail'] {
+  --field: var(--fail);
+  --field-soft: var(--ink);
+}
+
+.first-screen[data-state='retry'] {
+  --field: var(--accent);
+  --field-ink: var(--accent-ink);
+  --field-soft: var(--accent-ink);
+}
+
+.first-screen[data-state='ok'] {
+  --field: var(--ok);
+  --field-soft: var(--ink);
+}
+
+.first-screen run-stage {
+  display: contents;
+}
+
+.first-screen :focus-visible {
+  outline-color: var(--field-ink);
+}
+
+.first-screen .button-primary:focus-visible {
+  outline-color: var(--ink);
+}
+
+.first-screen .who {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  font-size: var(--step-lead);
+  margin-top: calc(var(--space-3) * -1);
+}
+
+.first-screen .who p {
+  flex-basis: 100%;
+}
+
+/* Statement. The script fits each pair to the width under --statement-cap
+   (below 48rem: the largest size any pair can take, at most 26vw; from 48rem:
+   9-14vw, also bounded by the viewport height). The reserved height is two
+   lines at the cap, so a size change never moves what follows; the lines sit
+   at the top of that block. From 64rem CSS paints the same cap before the
+   script runs (--fold-rest), so the first paint already has the final layout. */
+/* The h1 holds the statement (and, visually hidden, the stable name). It is set
+   in the display type at the statement's largest size; the statement inside it
+   is fitted to the width (statement.ts) and sets its own size. */
+.first-screen .headline {
+  grid-column: 1 / -1;
+  font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+  font-weight: 800;
+  font-size: var(--display-max);
+  line-height: 0.88;
+}
+
+@media (max-width: 47.99rem) {
+  .first-screen .headline {
+    font-size: var(--display-phone);
+  }
+}
+
+.first-screen .statement {
+  /* A flex column, so the masks' negative margins never collapse: the block is
+     exactly two 0.88em lines and the gap between them, at every size. */
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--display-line-gap) * 1em);
+  margin-block: 0;
+  min-height: calc((2 * 0.88 + var(--display-line-gap)) * var(--statement-cap, var(--display-max)));
+  font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+  font-weight: 800;
+  font-size: var(--display-max);
+  line-height: 0.88;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+/* A flex row, so each line is exactly its own 0.88em box (no strut or baseline descent),
+   and the reserved height of two lines holds at every size. */
+.first-screen .statement-mask {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding-block: var(--display-overshoot);
+  margin-block: calc(var(--display-overshoot) * -1);
+}
+
+.first-screen .statement-line {
+  display: inline-block;
+}
+
+.first-screen .statement.measuring .statement-line {
+  white-space: nowrap;
+}
+
+@keyframes statement-rise {
+  from {
+    transform: translateY(calc(100% + 2 * var(--display-overshoot)));
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* On load, once: the name rises from the first paint (`js` is set before it by
+   the head's inline script; `data-entering` goes with the first state change,
+   statement.ts). Then the same rise for every state change. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .first-screen .statement[data-entering] .statement-line,
+  .first-screen .statement-line.rise {
+    animation: statement-rise 900ms var(--ease-out) both;
+  }
+
+  .js .first-screen .statement[data-entering] .statement-mask + .statement-mask .statement-line,
+  .first-screen .statement-mask + .statement-mask .statement-line.rise {
+    animation-delay: 110ms;
+  }
+}
+
+.first-screen .lede {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.first-screen .sentence {
+  max-width: var(--measure);
+  font-size: var(--step-lead);
+}
+
+.first-screen .run-label {
+  font-size: var(--step-small);
+  color: var(--field-soft);
+}
+
+/* Controls */
+.first-screen .controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.first-screen .controls-select,
+.first-screen .controls-transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+/* The chips and the primary button are the shared shape (controls.css); the
+   switches are chips of options. The primary button's width is held at its
+   longest label (run-stage.ts), and the whole transport row fits one line at 1366px. */
+.first-screen .switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--step-small);
+}
+
+/* The engine time is a chip of text: it starts at its edge, as text does. */
+.first-screen .chip-time {
+  justify-content: start;
+}
+
+/* On the accent field the primary button inverts, so its shape still shows. */
+.first-screen[data-state='retry'] .button-primary {
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+
+.first-screen .switch {
+  padding-inline-start: var(--space-3);
+}
+
+.first-screen .switch-label {
+  color: var(--muted);
+  padding-inline-end: var(--space-1);
+}
+
+.first-screen .switch label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  min-width: var(--target);
+  padding-inline: var(--space-2);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 180ms var(--ease-out),
+    color 180ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+/* An option not chosen takes the ink under the pointer (180 ms); the press gives a little (140 ms). */
+@media (hover: hover) {
+  .first-screen .switch label:hover {
+    color: var(--ink);
+  }
+}
+
+.first-screen .switch label:active {
+  transform: scale(0.96);
+}
+
+.first-screen .switch label:has(:checked) {
+  background: var(--track);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* The radio itself is hidden; its option carries the ring, inside the chip. */
+.first-screen .switch label:has(:focus-visible) {
+  outline: var(--ring) solid var(--ink);
+  outline-offset: calc(var(--ring) * -1);
+}
+
+/* Status row: what the engine is doing, or the after-line, beside the engine time. */
+.first-screen .status {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+}
+
+.first-screen .status-line {
+  /* Room for a line of text and a line holding the button, so a long
+     after-line never moves the strip. */
+  min-height: calc(1lh + var(--target));
+  font-size: var(--step-body);
+  /* The after-line is inline in this box, so the box sets its wrapping: no word left alone. */
+  text-wrap: pretty;
+}
+
+/* The button runs on at the end of the after-line, beside it. */
+.first-screen .status-line .after-line {
+  display: inline;
+}
+
+.first-screen .status-line .chip {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-start: var(--space-3);
+}
+
+/* Where the run just went: a text link, as tall as a touch target, in the field's ink.
+   From 64rem it shares the engine time's row, at its start, so the status never grows
+   a line and the strip stays inside the first viewport. */
+.first-screen .after-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--target);
+  font-weight: 600;
+}
+
+.first-screen .status-sub:empty {
+  display: none;
+}
+
+.first-screen .after-line {
+  max-width: var(--measure);
+  font-weight: 600;
+}
+
+.first-screen .chip-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.first-screen .chip-time-label {
+  color: var(--muted);
+}
+
+/* Strip, log and outbox lane */
+.first-screen .run-panels {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.first-screen .strip {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.first-screen .cell,
+.first-screen .panel {
+  background: var(--surface);
+  color: var(--ink);
+  padding: var(--space-3);
+  font-size: var(--step-small);
+}
+
+.first-screen .cell {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.first-screen .cell-bar {
+  display: block;
+  height: var(--bar);
+  margin-bottom: var(--space-2);
+  background: var(--track);
+  transition: background-color 180ms var(--ease-out);
+}
+
+.first-screen .cell[data-status='running'] .cell-bar,
+.first-screen .cell[data-status='retrying'] .cell-bar {
+  background: var(--accent);
+}
+
+.first-screen .cell[data-status='failed'] .cell-bar {
+  background: var(--fail-text);
+}
+
+.first-screen .cell[data-status='succeeded'] .cell-bar {
+  background: var(--ok-text);
+}
+
+.first-screen .cell-name {
+  font-size: var(--step-body);
+  font-weight: 600;
+}
+
+.first-screen .cell-kind {
+  color: var(--muted);
+}
+
+.first-screen .cell-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.first-screen .cell-word {
+  font-weight: 600;
+}
+
+.first-screen .cell[data-status='failed'] .cell-word {
+  color: var(--fail-text);
+}
+
+.first-screen .cell[data-status='succeeded'] .cell-word {
+  color: var(--ok-text);
+}
+
+.first-screen .cell[data-status='running'] .cell-word,
+.first-screen .cell[data-status='retrying'] .cell-word {
+  color: var(--accent);
+}
+
+.first-screen .cell[data-status='not_run'] .cell-word,
+.first-screen .cell[data-status='waiting'] .cell-word {
+  color: var(--muted);
+}
+
+.first-screen .cell-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.first-screen .cell-marks {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.first-screen .cell-marks [data-mark] {
+  width: calc(var(--bar) * 2);
+  height: calc(var(--bar) * 2);
+  background: var(--fail-text);
+}
+
+.first-screen .cell-marks [data-mark='ok'] {
+  background: var(--ok-text);
+}
+
+/* The note line is always there, empty before a step runs, so the strip never grows mid-run. */
+.first-screen .cell-note {
+  min-height: 1lh;
+}
+
+.first-screen .panel-title {
+  font-weight: 600;
+}
+
+.first-screen .panel-note {
+  color: var(--muted);
+}
+
+.first-screen .log-panel,
+.first-screen .lane {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.first-screen .log,
+.first-screen .lane-facts {
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.first-screen .log li {
+  display: grid;
+  grid-template-columns: var(--stamp) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.first-screen .log .log-empty {
+  display: block;
+  color: var(--muted);
+}
+
+.first-screen .log-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.first-screen .log li[data-tone='fail'] .log-text {
+  color: var(--fail-text);
+}
+
+.first-screen .log li[data-tone='ok'] .log-text {
+  color: var(--ok-text);
+}
+
+.first-screen .lane-health {
+  font-weight: 600;
+}
+
+.first-screen .lane-health[data-health='healthy'] {
+  color: var(--ok-text);
+}
+
+.first-screen .lane-health[data-health='failing'] {
+  color: var(--fail-text);
+}
+
+.first-screen .lane-facts li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+}
+
+.first-screen .lane-facts li[data-delivered='false'] .lane-state {
+  color: var(--muted);
+}
+
+.first-screen .lane-facts li[data-delivered='true'] .lane-state {
+  color: var(--ok-text);
+}
+
+.first-screen .lane-empty {
+  color: var(--muted);
+}
+
+.first-screen .after-static {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+/* Without script the finished run's panels and after-line are the grid's own items,
+   so each spans the width; a noscript box of its own would sit in one column. */
+@media (scripting: none) {
+  .first-screen run-stage > noscript {
+    display: contents;
+  }
+}
+
+/* The lower region holds both systems: the workflow's strip, log and lane,
+   and the router figure; only the chosen one is on the page. From 64rem the
+   region keeps the taller one's height (run-stage.ts measures both), so the
+   region and everything around it stay put when the system changes. Below
+   64rem the region is as tall as the chosen system. */
+.first-screen .system-region {
+  grid-column: 1 / -1;
+  display: grid;
+  align-content: start;
+}
+
+.first-screen[data-system='workflow'] .system-region > router-figure,
+.first-screen[data-system='router'] .system-region > .run-panels {
+  display: none;
+}
+
+/* The scenario switch and the quality-target switch take turns in one slot.
+   From 64rem the slot keeps the wider one's width (run-stage.ts), so the
+   system switch beside it never moves under the pointer. */
+.first-screen .switch-slot {
+  display: grid;
+}
+
+.first-screen .switch-slot > [data-off] {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .first-screen .switch-slot {
+    justify-items: end;
+  }
+}
+
+/* Phone: each pair fitted to the width (statement.ts) with one reserved
+   height; the system switch, the scenario or quality-target switch and the
+   primary button each on a full row, then Pause, Step, Reset and speed
+   wrapping. Visual order is the DOM's, which is the keyboard's. */
+@media (max-width: 47.99rem) {
+  .first-screen .statement {
+    font-size: var(--display-phone);
+    min-height: calc((2 * 0.88 + var(--display-line-gap)) * var(--statement-cap, var(--display-phone)));
+  }
+
+  .first-screen .controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .first-screen .controls-select,
+  .first-screen .controls-transport {
+    display: contents;
+  }
+
+  .first-screen .controls-select > .switch,
+  .first-screen .switch-slot,
+  .first-screen .button-primary {
+    flex-basis: 100%;
+  }
+
+  .first-screen .status {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .first-screen .chip-time {
+    justify-self: start;
+    grid-row: 1;
+  }
+}
+
+/* Below desktop width the strip is stacked rows: name and kind on the left, status on the right. */
+@media (max-width: 63.99rem) {
+  .first-screen .cell {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+  }
+
+  .first-screen .cell-bar {
+    grid-column: 1 / -1;
+  }
+
+  .first-screen .cell-status {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: start;
+    justify-content: flex-end;
+  }
+
+  .first-screen .cell-note {
+    grid-column: 1 / -1;
+  }
+
+  .first-screen .cell-note:empty {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .first-screen .log-panel {
+    grid-column: 1 / span 7;
+  }
+
+  .first-screen .lane {
+    grid-column: 8 / -1;
+  }
+}
+
+/* The role and the location share one line only from 70rem, where they fit it in
+   Public Sans; below, each has its own line in either face, so the line count does
+   not change when the face arrives. */
+@media (min-width: 70rem) {
+  .first-screen .who p {
+    flex-basis: auto;
+  }
+}
+
+/* Each label change keeps the controls' widths: the primary button and Pause are
+   held at their longest labels in CSS (the script holds them too, reserve-width.ts). */
+@media (min-width: 48rem) {
+  .first-screen .controls .button-primary {
+    min-width: calc(var(--run-label) + 2 * var(--space-2));
+  }
+
+  .first-screen .controls [data-testid='pause'] {
+    min-width: calc(var(--pause-label) + 2 * var(--space-3));
+  }
+}
+
+@media (min-width: 64rem) {
+  /* The statement takes what the first viewport has left above the strip's foot,
+     within 9-14vw: the same cap the script's fold check works out (statement.ts),
+     so the first paint already has it. */
+  .first-screen .statement {
+    --fold-cap: clamp(
+      var(--display-min),
+      (100svh - var(--fold-rest)) / (2 * 0.88 + var(--display-line-gap)),
+      var(--display-max)
+    );
+    font-size: var(--fold-cap);
+    min-height: calc((2 * 0.88 + var(--display-line-gap)) * var(--statement-cap, var(--fold-cap)));
+  }
+
+  /* The lede spans two rows; the controls and, under them, the status sit in the right half. */
+  .first-screen .lede {
+    grid-column: 1 / span 6;
+    grid-row: span 2;
+  }
+
+  .first-screen .controls {
+    grid-column: 7 / -1;
+    align-items: flex-end;
+  }
+
+  .first-screen .status {
+    grid-column: 7 / -1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .first-screen .chip-time {
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  /* The link and the engine time share the first row's one cell, at its two ends. */
+  .first-screen .status .after-link,
+  .first-screen .status .chip-time {
+    grid-area: 1 / 1;
+  }
+
+  .first-screen .controls-select,
+  .first-screen .controls-transport {
+    justify-content: flex-end;
+  }
+
+  /* Below 85.375rem the controls take a set number of rows in either face, so the
+     first paint has the rows the statement's cap counts on (--fold-rest): Run,
+     Pause, Step and Reset on one row and the speed under them; under 82.5rem the
+     system switch and the failure switch on rows of their own too. */
+  .first-screen .controls-transport {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: end;
+  }
+
+  .first-screen .controls-transport > .switch {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@media (min-width: 64rem) and (max-width: 82.49rem) {
+  .first-screen .controls-select {
+    display: grid;
+    justify-items: end;
+  }
+}
+
+@media (min-width: 85.375rem) {
+  .first-screen .controls-transport {
+    display: flex;
+  }
+
+  .first-screen .controls-transport > .switch {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 64rem) {
+  .first-screen .strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .first-screen .log-panel {
+    grid-column: 1 / span 8;
+  }
+
+  .first-screen .lane {
+    grid-column: 9 / -1;
+  }
+}
+
+/* FINDING-005: under 1366px the controls' rows wrap in the right half. Aligned to
+   the right they stepped like a staircase; they start at the half's left edge
+   instead, one clean edge, as everything else on the page. Their rows and widths
+   are set in CSS (above), so this moves nothing on load. */
+@media (min-width: 64rem) and (max-width: 85.37rem) {
+  .first-screen .controls {
+    align-items: flex-start;
+  }
+
+  .first-screen .controls-select,
+  .first-screen .controls-transport {
+    justify-content: start;
+  }
+
+  .first-screen .controls-select,
+  .first-screen .switch-slot {
+    justify-items: start;
+  }
+
+  .first-screen .controls-transport > .switch {
+    justify-self: start;
+  }
+}

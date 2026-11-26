@@ -1,0 +1,87 @@
+/* The page's one button shape, square and flat, shared by the first screen and
+   Projects: the design system allows one button shape. The sections only place them.
+   - .chip: a small --surface block; as a button it is a transport control.
+   - .button-primary: the one primary action per screen, flat --accent. Its
+     width may be held at its longest label by script (reserve-width.ts), so
+     the shorter labels get room on both sides and it pads little itself. */
+
+.chip,
+.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+}
+
+.chip {
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--step-small);
+}
+
+button.chip,
+.button-primary {
+  border: 0;
+  cursor: pointer;
+  font-weight: 600;
+  transition:
+    background-color 180ms var(--ease-out),
+    text-decoration-color 180ms ease,
+    transform 140ms var(--ease-out);
+}
+
+/* Only where a pointer hovers: on a touch screen the tone would stay after a tap,
+   and --track is also the chosen option's tone, so the chip would read as chosen. */
+@media (hover: hover) {
+  button.chip:hover:not([aria-disabled='true'], :disabled) {
+    background: var(--track);
+  }
+}
+
+button.chip:active,
+.button-primary:active {
+  transform: scale(0.97);
+}
+
+/* Nothing to do right now (Pause with nothing playing), or nothing left to steer (the data did not
+   load): the label in --muted (5.3:1 on --surface), no answer to the pointer. */
+button.chip:is([aria-disabled='true'], :disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+
+button.chip:is([aria-disabled='true'], :disabled):active {
+  transform: none;
+}
+
+.button-primary {
+  padding-inline: var(--space-2);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--step-body);
+  /* Under the pointer an underline in its own ink appears (180 ms): feedback that never lowers its contrast. */
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+  .button-primary:hover:not(:disabled) {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Loading, or no data: the button says why in its label and stops looking pressable.
+   --muted on --surface is 5.3:1 (on --track it was 4.2:1). */
+.button-primary:disabled {
+  background: var(--surface);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.button-primary:disabled:active {
+  transform: none;
+}

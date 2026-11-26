@@ -1,0 +1,84 @@
+---
+import { SECTIONS, site } from '../content/site';
+---
+
+<nav class="nav" aria-label="Main">
+  <a class="nav-name" href="#top">{site.name}</a>
+  <ul class="nav-links">
+    {
+      SECTIONS.map(({ id, label }) => (
+        <li class="nav-section">
+          <a href={`#${id}`}>{label}</a>
+        </li>
+      ))
+    }
+    <li>
+      <a class="nav-cv" href={site.cvPath}>Download CV<span class="nav-cv-format">&nbsp;(PDF)</span></a>
+    </li>
+  </ul>
+</nav>
+
+<style is:global>
+  .nav {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--gutter);
+  }
+
+  /* The underline is always there, unseen until the pointer arrives (180 ms); the press dips the link (140 ms).
+     The CV link keeps its underline and thickens it instead. */
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.2em;
+    transition:
+      text-decoration-color 180ms ease,
+      text-decoration-thickness 180ms ease,
+      opacity 140ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .nav a:hover {
+      text-decoration-color: currentColor;
+    }
+
+    .nav .nav-cv:hover {
+      text-decoration-thickness: 0.15em;
+    }
+  }
+
+  .nav a:active {
+    opacity: 0.7;
+  }
+
+  .nav-name {
+    font-size: var(--step-lead);
+    font-weight: 600;
+  }
+
+  .nav-links {
+    display: flex;
+    list-style: none;
+    gap: var(--space-4);
+    font-size: var(--step-small);
+    font-weight: 600;
+  }
+
+  .nav .nav-cv {
+    text-decoration-color: currentColor;
+  }
+
+  /* Phone: the name and the CV only; the section links live in the footer. */
+  @media (max-width: 47.99rem) {
+    .nav-section,
+    .nav-cv-format {
+      display: none;
+    }
+  }
+</style>

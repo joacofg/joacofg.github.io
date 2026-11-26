@@ -1,0 +1,152 @@
+---
+import { SECTIONS, datasetCreditLine, site } from '../content/site';
+
+// The footer is the Contact section. Its section links are for phones, where the nav has none;
+// Contact itself is where they already are.
+const sections = SECTIONS.filter(({ id }) => id !== 'contact');
+const [first, last] = site.name.split(' ');
+// On a phone the address is wider than the column at lead size: it may break before the @, and only there.
+const [mailbox, domain] = site.email.split('@');
+---
+
+<footer id="contact" class="site-footer grid" aria-labelledby="contact-title">
+  <h2 id="contact-title" class="visually-hidden">Contact</h2>
+  <p class="site-footer-name" data-reveal><span>{first}</span> <span>{last}</span></p>
+
+  <ul class="site-footer-links" data-testid="contact-links" data-reveal-items>
+    <li><a href={`mailto:${site.email}`}><span>{mailbox}<wbr />@{domain}</span></a></li>
+    <li><a href={site.linkedin}>LinkedIn</a></li>
+    <li><a href={site.github}>GitHub</a></li>
+    <li><a href={site.cvPath}>Download CV (PDF)</a></li>
+  </ul>
+
+  <div class="site-footer-notes" data-reveal>
+    <p class="site-footer-where">Buenos Aires or remote. EU citizen, no visa needed.</p>
+    <nav aria-label="Sections">
+      <ul class="site-footer-sections">
+        {
+          sections.map(({ id, label }) => (
+            <li>
+              <a href={`#${id}`}>{label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <p class="site-footer-credits" data-testid="dataset-credits">{datasetCreditLine()}</p>
+  </div>
+</footer>
+
+<style>
+  /* The accent field with its own ink: 5.5:1 for every text on it, and the focus
+     ring (currentColor, the --accent-ink) at the same contrast. */
+  .site-footer {
+    container-type: inline-size;
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding-block: var(--section) var(--space-5);
+    row-gap: var(--space-5);
+  }
+
+  .site-footer > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  /* The name across the full content width: one line from 48rem, two on a phone.
+     --name-line is the name's width in em on one line, --name-word its widest word,
+     measured in the display face with its tracking. While a fallback face shows it may be
+     wider: it is clipped sideways (never vertically, where the Q's tail hangs) so the page
+     never scrolls sideways. */
+  .site-footer-name {
+    overflow: clip visible;
+    --name-line: 6.77;
+    --name-word: 3.29;
+    font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+    font-weight: 800;
+    font-size: calc(100cqi / var(--name-word));
+    line-height: 0.88;
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .site-footer-name span {
+    display: block;
+  }
+
+  /* Room under the first line, so the Q's tail clears the second (as in the statement). */
+  .site-footer-name span + span {
+    margin-block-start: calc(var(--display-line-gap) * 1em);
+  }
+
+  .site-footer-links {
+    list-style: none;
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--step-lead);
+    font-weight: 600;
+  }
+
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    min-width: var(--target);
+  }
+
+  .site-footer-notes {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+
+  .site-footer-where {
+    max-width: var(--measure);
+    font-size: var(--step-lead);
+  }
+
+  .site-footer-sections {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+  }
+
+  .site-footer-credits {
+    max-width: var(--measure);
+    font-size: var(--step-small);
+  }
+
+  @media (min-width: 48rem) {
+    .site-footer-name {
+      font-size: calc(100cqi / var(--name-line));
+    }
+
+    .site-footer-name span {
+      display: inline;
+    }
+
+    .site-footer-name span + span {
+      margin-block-start: 0;
+    }
+
+    .site-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-5);
+    }
+  }
+
+  /* `.site-footer > *` gains the scoping attribute twice: the placements name the child the same way to outrank it. */
+  @media (min-width: 64rem) {
+    .site-footer > .site-footer-links {
+      grid-column: 1 / span 7;
+      align-self: start;
+    }
+
+    .site-footer > .site-footer-notes {
+      grid-column: 8 / -1;
+    }
+  }
+</style>

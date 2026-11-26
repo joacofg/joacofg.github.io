@@ -1,0 +1,254 @@
+/* Projects: Nebula, on the dark field. Every rule is scoped under .projects.
+   The composition is a column, not Work's text beside a picture: the heading
+   and the copy in a narrow measure, the router figure across the full
+   content width with its transport under it, then two large captures that
+   step across the grid, each with its caption under it. */
+
+.projects {
+  background: var(--bg);
+  color: var(--ink);
+  padding-block: var(--section);
+}
+
+.projects > *,
+.projects-instrument > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* The controller only wires the figure and its controls; they are the grid's items. */
+.projects-instrument {
+  display: contents;
+}
+
+.projects-heading {
+  font-family: 'Big Shoulders', 'Public Sans', sans-serif;
+  font-weight: 800;
+  font-size: var(--step-head);
+  line-height: 0.88;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+
+.projects-intro {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin-block-start: var(--space-4);
+  font-size: var(--step-lead);
+}
+
+.projects-repo {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.projects router-figure {
+  margin-block-start: var(--space-5);
+}
+
+/* --- The transport ---------------------------------------------------------- */
+
+.projects-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+/* The chips and the primary button are the shared shape (controls.css). */
+.projects-target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-size: var(--step-small);
+}
+
+.projects-range:disabled {
+  cursor: default;
+}
+
+/* Off, the thumb steps down to the track's tone, so the slider no longer reads as something to drag. */
+.projects-range:disabled::-webkit-slider-thumb {
+  background: var(--muted);
+}
+
+.projects-range:disabled::-moz-range-thumb {
+  background: var(--muted);
+}
+
+.projects-target:has(:disabled) .projects-target-value {
+  color: var(--muted);
+}
+
+/* The quality target: a native range, its label and its value on one --surface block.
+   The track is --muted (5.3:1 on --surface), so the control reads as a slider and not only its thumb. */
+.projects-target {
+  flex: 1 1 auto;
+  max-width: var(--range-block);
+  gap: var(--space-3);
+  padding-inline: var(--space-3);
+  background: var(--surface);
+}
+
+.projects-target-label {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.projects-target-value {
+  min-width: var(--range-value);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.projects-range {
+  flex: 1 1 auto;
+  min-width: var(--range-track);
+  height: var(--target);
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.projects-range::-webkit-slider-runnable-track {
+  height: var(--bar);
+  background: var(--muted);
+}
+
+.projects-range::-moz-range-track {
+  height: var(--bar);
+  background: var(--muted);
+}
+
+/* A square thumb in the ink, as tall as a touch target. */
+.projects-range::-webkit-slider-thumb {
+  width: calc(var(--target) / 2);
+  height: var(--target);
+  margin-top: calc((var(--bar) - var(--target)) / 2);
+  border: 0;
+  background: var(--ink);
+  appearance: none;
+  -webkit-appearance: none;
+  transition: transform 140ms var(--ease-out);
+}
+
+.projects-range::-moz-range-thumb {
+  width: calc(var(--target) / 2);
+  height: var(--target);
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+}
+
+.projects-range:active::-webkit-slider-thumb {
+  transform: scaleX(0.8);
+}
+
+/* Under the pointer the track goes from --muted to the ink, so the slider answers before it is pressed. */
+.projects-range::-webkit-slider-runnable-track {
+  transition: background-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .projects-range:hover:not(:disabled)::-webkit-slider-runnable-track {
+    background: var(--ink);
+  }
+
+  .projects-range:hover:not(:disabled)::-moz-range-track {
+    background: var(--ink);
+  }
+}
+
+.projects-range:focus-visible {
+  outline: var(--ring) solid var(--ink);
+  outline-offset: var(--ring);
+}
+
+/* --- The numbers and the notes ------------------------------------------------ */
+
+.projects-notes {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin-block-start: var(--space-5);
+}
+
+.projects-thesis {
+  font-size: var(--step-lead);
+  font-weight: 600;
+  line-height: var(--leading-lead);
+}
+
+/* --- The captures ------------------------------------------------------------- */
+
+.projects-shot {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-5);
+}
+
+.projects-shot img {
+  width: 100%;
+  height: auto;
+}
+
+.projects-shot figcaption {
+  max-width: var(--measure);
+  font-size: var(--step-small);
+}
+
+@media (min-width: 64rem) {
+  .projects-intro {
+    grid-column: 1 / span 7;
+  }
+
+  /* The notes sit to the right, under the far end of the figure, so the copy
+     never stacks into one long left column. */
+  .projects-notes {
+    grid-column: 6 / -1;
+  }
+
+  .projects-shot[data-shot='evaluation'] {
+    grid-column: 1 / span 9;
+  }
+
+  .projects-shot[data-shot='observability'] {
+    grid-column: 4 / -1;
+  }
+}
+
+/* Phone: the quality target and the primary button each on a full row, Pause and Reset under them. */
+@media (max-width: 47.99rem) {
+  .projects-target,
+  .projects .button-primary {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .projects .chip {
+    flex: 1 1 0;
+  }
+
+  /* The label and the value on one line, the range under them at the block's full width.
+     Only the range takes focus, so the reorder never changes the keyboard's order. */
+  .projects-target {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block-start: var(--space-2);
+  }
+
+  .projects-target-value {
+    margin-inline-start: auto;
+    text-align: end;
+  }
+
+  .projects-range {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

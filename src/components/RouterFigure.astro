@@ -1,0 +1,78 @@
+---
+import '../styles/router-figure.css';
+import { loadRouterData } from '../data/router';
+import { TIERS, routeAll } from '../engine/router/view';
+
+interface Props {
+  size: 'strip' | 'full';
+  /** Enters as a picture when it comes into view (reveal.ts); the first screen's strip is there from the first paint. */
+  reveal?: boolean;
+}
+
+const { size, reveal = false } = Astro.props;
+
+// Read at build time only, for the idle drawing's thresholds and the sentences that need no script.
+const data = await loadRouterData();
+const view = routeAll(data, 0.95);
+const thesis = Math.round(data.nested['0.95'].vs_all_frontier * 100);
+const saving = Math.round(view.saving * 100);
+const quality = (view.quality * 100).toFixed(1);
+const threshold = (tau: number) => (Number.isFinite(tau) ? tau.toFixed(2) : 'none');
+// Two figures can share the page (the first screen's strip, the Projects section's full size): ids follow the size.
+const titleId = `router-figure-${size}-title`;
+---
+
+<router-figure class="router scripted" data-size={size} data-testid="router-figure" data-phase="idle" data-landed="0" data-total={view.dots.length} data-reveal={reveal ? 'picture' : undefined} role="figure" aria-labelledby={titleId}>
+  <p class="visually-hidden" id={titleId}>Nebula's router, replaying {view.dots.length.toLocaleString('en-US')} evaluation prompts</p>
+  <div class="router-body">
+    <canvas class="router-canvas" aria-hidden="true"></canvas>
+    <span class="router-entry" data-entry aria-hidden="true"></span>
+    <p class="router-gate" data-gate="local">
+      <span class="router-gate-name">Local gate</span>
+      <span class="router-threshold"><span class="visually-hidden">threshold</span><span aria-hidden="true">p ≥ </span><span data-threshold="local">{threshold(view.point.tau_local)}</span></span>
+    </p>
+    <p class="router-gate" data-gate="economy">
+      <span class="router-gate-name">Economy gate</span>
+      <span class="router-threshold"><span class="visually-hidden">threshold</span><span aria-hidden="true">p ≥ </span><span data-threshold="economy">{threshold(view.point.tau_economy)}</span></span>
+    </p>
+    <ol class="router-lanes" aria-label="Lanes">
+      {
+        TIERS.map(({ id, name, model }) => (
+          <li class="router-lane" data-tier={id}>
+            <p class="router-lane-label">
+              <span class="router-swatch" aria-hidden="true" />
+              <span class="router-lane-name">{name}</span>
+              <span class="router-lane-count" data-count>–</span>
+              <span class="router-lane-model">{model}</span>
+            </p>
+            <span class="router-bin" data-bin aria-hidden="true" />
+          </li>
+        ))
+      }
+    </ol>
+    <div class="router-numbers" data-idle>
+      <p class="router-big" data-number>
+        {/* On a phone, holds the column at its widest figure (the running saving never reaches three digits), so the lines beside it never rewrap. */}
+        <span class="router-big-room" aria-hidden="true">00%</span><span data-testid="router-saving"></span>
+      </p>
+      <p class="router-note" data-number>cheaper than sending every prompt to <span class="router-model">gpt-4.1</span></p>
+      <p class="router-quality" data-number><span class="router-value" data-testid="router-quality"></span> answered well</p>
+      <p class="router-counts" data-number data-counts>Not routed yet.</p>
+      <p class="router-error" data-testid="router-error" hidden>
+        The replay data could not load. The measured result is {thesis}% cheaper at a 0.95 quality target.
+      </p>
+    </div>
+    <span class="router-ride" data-ride aria-hidden="true" hidden></span>
+  </div>
+  <p class="visually-hidden" data-summary></p>
+</router-figure>
+<noscript>
+  <p class="router-static">
+    Nebula's router, replayed on its own evaluation data: {saving}% cheaper than sending every prompt to gpt-4.1, with {quality}%
+    answered well at a 0.95 quality target.
+  </p>
+</noscript>
+
+<script>
+  import '../ui/router-figure';
+</script>

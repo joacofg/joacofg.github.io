@@ -1,0 +1,174 @@
+/* Self-hosted fonts, latin subset (SIL OFL 1.1, licences beside the files). */
+@font-face {
+  font-family: 'Big Shoulders';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('../assets/fonts/big-shoulders-latin-800-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/public-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Public Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/public-sans-latin-600-normal.woff2') format('woff2');
+}
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Public Sans', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: var(--step-body);
+  line-height: 1.5;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Selected text in the palette, not the browser's blue: the accent's own pair (5.5:1). */
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* No word left alone on a last line, and headings that break into even lines.
+   (The statement sets its own two lines, one word each, and never wraps.) */
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+img,
+picture,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* Links answer the pointer with a heavier underline (180 ms) and the press with a dip (140 ms). */
+a {
+  color: inherit;
+  /* A length, not auto, so the hover's heavier underline can transition to it. */
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+  transition:
+    text-decoration-thickness 180ms ease,
+    opacity 140ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  a:hover {
+    text-decoration-thickness: 0.15em;
+  }
+}
+
+a:active {
+  opacity: 0.7;
+}
+
+/* `hidden` wins over any component's display. */
+[hidden] {
+  display: none !important;
+}
+
+/* Visible focus ring, in the ink of whatever field it sits on. */
+:focus-visible {
+  outline: var(--ring) solid currentColor;
+  outline-offset: var(--ring);
+}
+
+/* The primary button's own ink is the dark field colour, so its ring is
+   drawn in --ink instead: at least 3:1 on --bg, --fail, --accent and --ok. */
+.button-primary:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* 12-column grid with the page margins and gutter. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  padding-inline: var(--margin);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Reduced motion: no travel. Animations jump to their end state at once and
+   hold it (no delay, no fill that waits), and only colour and opacity
+   transitions remain, with no delay either, so every state is still shown and
+   nothing waits unseen. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    animation-fill-mode: forwards !important;
+    transition-property: color, background-color, border-color, outline-color, fill, stroke, opacity !important;
+    transition-delay: 0s !important;
+  }
+}

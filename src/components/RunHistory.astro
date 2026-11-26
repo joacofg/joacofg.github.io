@@ -1,0 +1,23 @@
+---
+import '../styles/run-history.css';
+import { seededRuns } from '../content/seeded-runs';
+import { renderRow, signedFailure } from '../ui/contact-sheet';
+
+// The earlier runs, played on the real engine and signed here, so they are on the page without script.
+const runs = seededRuns();
+const rows = (await Promise.all(runs.map(async (r) => renderRow(r, await signedFailure(r))))).join('');
+---
+
+<section id="run-history" class="run-history grid" aria-labelledby="run-history-title">
+  <run-history>
+    <h2 id="run-history-title" class="sheet-heading" data-reveal="line"><span>Run history</span></h2>
+    <p class="sheet-lede" data-reveal>Every run you start above is filed here, next to a few earlier ones. Open one to see what the engine recorded.</p>
+    <ol class="sheet" data-sheet data-reveal-items aria-label="Runs, newest first" set:html={rows} />
+    <button class="sheet-more" type="button" data-testid="show-all" hidden>Show all {runs.length} runs</button>
+    <p class="visually-hidden" role="status"></p>
+  </run-history>
+</section>
+
+<script>
+  import '../ui/run-history';
+</script>
