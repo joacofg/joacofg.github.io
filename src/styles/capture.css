@@ -1,0 +1,18 @@
+/* A real capture (src/components/Capture.astro): the screenshot at its column's
+   full width, the caption under it at the small step, within the measure.
+   The section that holds it sets its place in the grid and its spacing. */
+
+.capture {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.capture img {
+  width: 100%;
+  height: auto;
+}
+
+.capture figcaption {
+  max-width: var(--measure);
+  font-size: var(--step-small);
+}

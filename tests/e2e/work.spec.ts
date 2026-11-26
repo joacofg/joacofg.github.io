@@ -141,6 +141,103 @@ test('on a phone each decision is stacked: heading, problem, picture at full wid
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+/** The two real captures of Darwin Workflows that open the section, in reading order. */
+const CAPTURES = [
+  {
+    id: 'run',
+    alt: "Darwin Workflows' Executions view: a run that succeeded, its three steps marked Succeeded (an inbound webhook, a three-minute wait and a format step) and the input data of the last step.",
+    caption: "Darwin Workflows: one run, step by step, with each step's input and output. Development environment, test data.",
+  },
+  {
+    id: 'retries',
+    alt: "The Automatic retries setting in the workflow editor, with three options: use Darwin's default, always retry, don't retry later. A note says a transient error is retried within seconds and again after 1, 5 and 15 minutes, and a step that sends or writes is retried only when the error proves nothing was sent.",
+    caption: 'The retry policy from the first decision below, as the setting it became in the editor.',
+  },
+] as const;
+/** The narrowest the retries panel may render and stay legible, in CSS px. */
+const RETRIES_MIN = 280;
+
+const captures = (page: Page) => work(page).getByTestId('work-captures');
+const capture = (page: Page, id: string) => captures(page).locator(`figure[data-capture="${id}"]`);
+
+test('two real captures sit between the intro and the first decision, loaded, with their alt text and captions', async ({ page }) => {
+  await page.goto('/');
+  await expect(captures(page).getByRole('figure')).toHaveCount(2);
+  expect(await captures(page).locator('figure').evaluateAll((fs) => fs.map((f) => f.getAttribute('data-capture')))).toEqual(
+    CAPTURES.map((c) => c.id),
+  );
+
+  // In the document and on the page: the intro, then the captures, then the first decision.
+  const order = await work(page).evaluate((section) => {
+    const intro = section.querySelector('[data-testid="work-intro"]')!;
+    const block = section.querySelector('[data-testid="work-captures"]')!;
+    const first = section.querySelector('[data-decision]')!;
+    const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return [follows(intro, block), follows(block, first)];
+  });
+  expect(order).toEqual([true, true]);
+  const [intro, block, first] = await Promise.all([
+    box(work(page).getByTestId('work-intro')),
+    box(captures(page)),
+    box(entry(page, decisions[0].id)),
+  ]);
+  expect(block.y).toBeGreaterThanOrEqual(intro.y + intro.height);
+  expect(first.y).toBeGreaterThanOrEqual(block.y + block.height);
+
+  for (const { id, alt, caption } of CAPTURES) {
+    const img = capture(page, id).locator('img');
+    await expect(img).toHaveCount(1);
+    await expect(img).toHaveAttribute('alt', alt);
+    expect(Number(await img.getAttribute('width')), id).toBeGreaterThan(0);
+    expect(Number(await img.getAttribute('height')), id).toBeGreaterThan(0);
+    await expect(img).toHaveAttribute('loading', 'lazy');
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { message: id }).toBe(true);
+    // A responsive, modern-format image, never the PNG it was made from.
+    expect(await img.evaluate((el: HTMLImageElement) => el.currentSrc), id).not.toMatch(/\.png(\?|$)/);
+    await expect(capture(page, id).locator('figcaption')).toHaveText(caption);
+  }
+
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 812 });
+    // The first screen refits its statement after a resize; the page settles to no sideways scroll.
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `${width} px` })
+      .toBe(0);
+    expect((await box(capture(page, 'retries').locator('img'))).width, `${width} px`).toBeGreaterThanOrEqual(RETRIES_MIN);
+  }
+});
+
+test('from 48rem the captures share one row, the run view wider, their tops level', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'side by side from 48rem');
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const [run, retries] = await Promise.all([box(capture(page, 'run').locator('img')), box(capture(page, 'retries').locator('img'))]);
+    expect(Math.abs(run.y - retries.y), `${width} px`).toBeLessThanOrEqual(1);
+    expect(retries.x, `${width} px`).toBeGreaterThan(run.x + run.width);
+    expect(run.width, `${width} px`).toBeGreaterThan(retries.width);
+    expect(retries.width, `${width} px`).toBeGreaterThanOrEqual(RETRIES_MIN);
+  }
+});
+
+test('on a phone the captures stack, the run view first, each at the full content width', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'phone composition');
+  await page.goto('/');
+  const content = await work(page).evaluate((section) => {
+    const s = getComputedStyle(section);
+    const r = section.getBoundingClientRect();
+    return { left: r.left + parseFloat(s.paddingLeft), width: section.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) };
+  });
+  const [run, retries] = await Promise.all([box(capture(page, 'run')), box(capture(page, 'retries'))]);
+  expect(retries.y).toBeGreaterThanOrEqual(run.y + run.height);
+  for (const b of [run, retries]) {
+    expect(Math.abs(b.x - content.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.width - content.width)).toBeLessThanOrEqual(1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test.describe('with script off', () => {
   test.use({ javaScriptEnabled: false });
 

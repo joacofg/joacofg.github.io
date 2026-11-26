@@ -186,20 +186,9 @@
 
 /* --- The captures ------------------------------------------------------------- */
 
+/* The figure, the image and the caption are the shared capture (capture.css). */
 .projects-shot {
-  display: grid;
-  gap: var(--space-2);
   margin-block-start: var(--space-5);
-}
-
-.projects-shot img {
-  width: 100%;
-  height: auto;
-}
-
-.projects-shot figcaption {
-  max-width: var(--measure);
-  font-size: var(--step-small);
 }
 
 @media (min-width: 64rem) {

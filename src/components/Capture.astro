@@ -1,0 +1,43 @@
+---
+import { Picture } from 'astro:assets';
+import type { HTMLAttributes } from 'astro/types';
+import '../styles/capture.css';
+
+/**
+ * A real screenshot as a figure, its caption under it: the one image pipeline
+ * for every capture on the page (Work's Darwin Workflows, Projects' Nebula).
+ * AVIF and WebP at the given widths, a WebP fallback `fallbackWidth` wide for
+ * a browser without srcset, `width` and `height` from the source's ratio so the
+ * room is reserved before it loads, and lazy loading. The section places the
+ * figure in its grid through `class` and its own data attributes.
+ */
+type Props = Omit<HTMLAttributes<'figure'>, 'class'> & {
+  src: ImageMetadata;
+  alt: string;
+  caption: string;
+  widths: readonly number[];
+  sizes: string;
+  /** The fallback <img>'s width; never wider than the source. */
+  fallbackWidth: number;
+  class?: string;
+};
+
+const { src, alt, caption, widths, sizes, fallbackWidth, class: className, ...attrs } = Astro.props;
+const width = Math.min(fallbackWidth, src.width);
+---
+
+<figure class:list={['capture', className]} {...attrs}>
+  <Picture
+    src={src}
+    alt={alt}
+    formats={['avif', 'webp']}
+    fallbackFormat="webp"
+    widths={widths.filter((w) => w <= src.width)}
+    width={width}
+    height={Math.round((width * src.height) / src.width)}
+    sizes={sizes}
+    loading="lazy"
+    decoding="async"
+  />
+  <figcaption>{caption}</figcaption>
+</figure>

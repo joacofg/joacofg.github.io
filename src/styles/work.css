@@ -1,7 +1,8 @@
 /* Work: Darwin Workflows told as four decisions, on the paper field.
    Every rule is scoped under .work; the pictures come from
    src/ui/work-fragments.ts as HTML strings, so these are global, not Astro-scoped.
-   Borders, table lines and monospace appear only inside the [data-ui] roots. */
+   Borders, table lines and monospace appear only inside the [data-ui] roots,
+   and the one edge of each real capture. */
 
 .work {
   background: var(--paper);
@@ -27,6 +28,30 @@
 .work-earlier {
   max-width: var(--measure);
   font-size: var(--step-lead);
+}
+
+/* --- The captures: two real screenshots of Darwin Workflows ------------------ */
+
+/* One row of the page grid from 48rem, tops level; stacked below, the run view first.
+   The figure, image and caption rules are the shared capture (capture.css). */
+.work-captures {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gutter);
+  row-gap: var(--space-5);
+  align-items: start;
+  margin-block-start: var(--space-4);
+}
+
+.work-captures > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* A light interface on the paper: its edge in a tone of the palette, so its white
+   does not run into the field. The capture's own edge, not a box around it. */
+.work-capture img {
+  border: calc(var(--bar) / 4) solid var(--muted);
 }
 
 /* --- The decisions --------------------------------------------------------- */
@@ -403,6 +428,15 @@
   .work .decision[data-span='4'] .decision-picture {
     grid-column: 1 / span 8;
   }
+
+  /* Seven and five, so the retries panel stays about 300 px wide at 768. */
+  .work-capture[data-capture='run'] {
+    grid-column: 1 / span 7;
+  }
+
+  .work-capture[data-capture='retries'] {
+    grid-column: 8 / -1;
+  }
 }
 
 /* --- Desktop: the picture takes its own column beside the text -------------- */
@@ -410,6 +444,14 @@
 @media (min-width: 64rem) {
   .work-intro {
     grid-column: 1 / span 8;
+  }
+
+  .work-capture[data-capture='run'] {
+    grid-column: 1 / span 8;
+  }
+
+  .work-capture[data-capture='retries'] {
+    grid-column: 9 / -1;
   }
 
   .work .decision {

@@ -1,6 +1,6 @@
 ---
-import { Picture } from 'astro:assets';
 import '../styles/projects.css';
+import Capture from './Capture.astro';
 import RouterFigure from './RouterFigure.astro';
 import { site } from '../content/site';
 import { loadRouterData } from '../data/router';
@@ -81,21 +81,17 @@ const FALLBACK_WIDTH = 1440;
 
   {
     shots.map(({ id, src, alt, caption }) => (
-      <figure class="projects-shot" data-shot={id} data-reveal="picture">
-        <Picture
-          src={src}
-          alt={alt}
-          formats={['avif', 'webp']}
-          fallbackFormat="webp"
-          widths={[640, 1024, 1440, 2160]}
-          width={FALLBACK_WIDTH}
-          height={Math.round((FALLBACK_WIDTH * src.height) / src.width)}
-          sizes={sizes}
-          loading="lazy"
-          decoding="async"
-        />
-        <figcaption>{caption}</figcaption>
-      </figure>
+      <Capture
+        class="projects-shot"
+        data-shot={id}
+        data-reveal="picture"
+        src={src}
+        alt={alt}
+        caption={caption}
+        widths={[640, 1024, 1440, 2160]}
+        sizes={sizes}
+        fallbackWidth={FALLBACK_WIDTH}
+      />
     ))
   }
 </section>
