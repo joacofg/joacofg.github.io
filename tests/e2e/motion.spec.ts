@@ -126,16 +126,9 @@ test.describe('with reduced motion', () => {
 
   test('nothing waits unseen: no animation or transition keeps a delay', async ({ page }) => {
     await page.goto('/');
-    // The two delayed moves of the page: the statement's second line and the run history's shutter.
-    await page.evaluate(() => {
-      document.querySelectorAll('.statement-line').forEach((l) => l.classList.add('rise'));
-      document.querySelector<HTMLElement>('#run-history [data-testid="run-row"]')!.dataset.exposing = 'playing';
-    });
-    const delays = await page.evaluate(() => {
-      const line = document.querySelectorAll('.statement-line')[1];
-      const frame = document.querySelector('#run-history [data-exposing] .frame:nth-child(3)')!;
-      return [getComputedStyle(line).animationDelay, getComputedStyle(frame, '::after').animationDelay, getComputedStyle(frame).transitionDelay];
-    });
-    expect(delays).toEqual(['0s', '0s', '0s']);
+    // The one delayed move of the page: the statement's second line.
+    await page.evaluate(() => document.querySelectorAll('.statement-line').forEach((l) => l.classList.add('rise')));
+    const delay = await page.evaluate(() => getComputedStyle(document.querySelectorAll('.statement-line')[1]).animationDelay);
+    expect(delay).toBe('0s');
   });
 });

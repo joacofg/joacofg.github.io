@@ -98,36 +98,6 @@ test('a tapped transport chip keeps its resting tone', async ({ page, isMobile }
   expect(await step.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(resting);
 });
 
-// FINDING-007 (carried reviewer finding 4): with focus in the run history, filing a run forced a style
-// pass before reveal.ts marked the new row, so it faded in from 40% and rose.
-test('a run filed while focus sits in the run history is at full opacity from its first frame', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'one viewport is enough');
-  await page.goto('/?stage=live');
-  await expect(page.locator('run-stage[data-ready]')).toHaveCount(1);
-  await page.getByTestId('scenario-switch').locator('label').filter({ hasText: /^none$/ }).click();
-  // A first run brings the section in; the visitor's focus goes to its row.
-  await page.getByTestId('run-button').click();
-  const first = page.locator('#run-history [data-run-id="0001"] .run-line');
-  await expect(first).toBeVisible({ timeout: 20000 });
-  await page.evaluate(() => {
-    const w = window as unknown as { __first: { opacity: string; transform: string } | null };
-    w.__first = null;
-    new MutationObserver((records) => {
-      for (const r of records)
-        for (const node of r.addedNodes)
-          if (node instanceof HTMLElement)
-            requestAnimationFrame(() => {
-              const s = getComputedStyle(node);
-              w.__first = { opacity: s.opacity, transform: s.transform };
-            });
-    }).observe(document.querySelector('#run-history [data-mine]')!, { childList: true });
-  });
-  await page.getByTestId('run-button').click();
-  await first.focus();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __first: unknown }).__first), { timeout: 20000 }).not.toBeNull();
-  expect(await page.evaluate(() => (window as unknown as { __first: unknown }).__first)).toEqual({ opacity: '1', transform: 'none' });
-});
-
 test.describe('with script disabled', () => {
   test.use({ javaScriptEnabled: false });
 

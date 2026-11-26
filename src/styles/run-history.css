@@ -27,9 +27,10 @@
   text-transform: uppercase;
 }
 
-/* With script the section waits for the visitor's first run (src/ui/run-history.ts); in print it shows. */
+/* With script the section waits for the visitor's first run (src/ui/run-history.ts); in print it shows,
+   and so it does when the script came late and the page already showed it (data-late, disclosure.ts). */
 @media screen {
-  .js .run-history[data-empty] {
+  .js:not([data-late]) .run-history[data-empty] {
     display: none;
   }
 }

@@ -198,10 +198,29 @@ test('on a phone: the line wraps under its id, the frames sit in two columns, 44
   }
 });
 
+test('the first filing is announced once the section is on the page, not in the same moment it appears', async ({ page }) => {
+  await openPage(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __times: { shown?: number; said?: number } };
+    w.__times = {};
+    const section = document.querySelector('#run-history')!;
+    new MutationObserver(() => {
+      if (!section.hasAttribute('data-empty')) w.__times.shown ??= performance.now();
+    }).observe(section, { attributes: true, attributeFilter: ['data-empty'] });
+    new MutationObserver(() => (w.__times.said ??= performance.now())).observe(section.querySelector('[role="status"]')!, { childList: true, characterData: true, subtree: true });
+  });
+  await walkRun(page, 'none');
+  await expect(history(page).getByRole('status')).toHaveText(/^Run 0001 filed:/);
+  const { shown, said } = await page.evaluate(() => (window as unknown as { __times: { shown: number; said: number } }).__times);
+  expect(said - shown).toBeGreaterThanOrEqual(50);
+});
+
 test('in print the section is whole: every run open, no button cue, even before any run', async ({ page }) => {
   await openPage(page);
   await page.emulateMedia({ media: 'print' });
   await expect(history(page)).toBeVisible();
+  // Before any run of the visitor's, the runs are the earlier ones: the title says so.
+  await expect(history(page).getByRole('heading', { level: 2 })).toHaveText('Run history');
   await expect(rows(page)).toHaveCount(5);
   for (const r of await rows(page).all()) await expect(body(r)).toBeVisible();
   await expect(earlier(page)).toBeHidden();
@@ -221,6 +240,8 @@ test.describe('with script disabled', () => {
     }
     await expect(earlier(page)).toBeHidden();
     await expect(history(page).locator('.run-cue').first()).toBeHidden();
+    // Nothing to open or close: the lines do not say collapsed while their runs show.
+    for (const line of await history(page).locator('.run-line').all()) await expect(line).not.toHaveAttribute('aria-expanded');
     const recovered = rows(page).nth(1);
     await expect(recovered.locator('[data-key="attempts"] tbody tr')).toHaveCount(5);
     const event = await signedEvent(recovered);

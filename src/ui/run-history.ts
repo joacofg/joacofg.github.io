@@ -3,6 +3,9 @@ import type { RunRecord } from '../engine/workflow/view';
 import { renderRow, resultInWords, signedFailure, type SignedEvent } from './contact-sheet';
 import { createRunsStore } from './runs-store';
 
+/** How long after the section appears its first filing is announced. */
+const ANNOUNCE_AFTER_MS = 150;
+
 /**
  * The run history. Astro renders the earlier runs at build time, each one a
  * line whose button folds its frames away (disclosure.ts). This element waits
@@ -24,7 +27,8 @@ class RunHistory extends HTMLElement {
     this.#section = this.closest('section')!;
     this.#mine = this.querySelector('[data-mine]')!;
     this.#status = this.querySelector('[role="status"]')!;
-    this.querySelector('[data-title]')!.textContent = 'Your runs';
+    // The earlier runs fold now that a script can open them.
+    for (const line of this.querySelectorAll('.run-line:not([aria-expanded])')) line.setAttribute('aria-expanded', 'false');
     this.#store.subscribe(() => this.#sync());
     document.addEventListener('run:filed', (e) => this.#file((e as CustomEvent<RunRecord>).detail));
     this.dataset.ready = '';
@@ -35,8 +39,16 @@ class RunHistory extends HTMLElement {
       // Without Web Crypto (an insecure origin) the row is still filed, without its signed event.
       this.#signed.set(record.runId, await signedFailure(record).catch(() => null));
       this.#store.file(record);
-      this.#section.removeAttribute('data-empty');
-      this.#status.textContent = `Run ${record.runId} filed: ${resultInWords(record)}.`;
+      const first = this.#section.hasAttribute('data-empty');
+      if (first) {
+        this.querySelector('[data-title]')!.textContent = 'Your runs';
+        this.#section.removeAttribute('data-empty');
+      }
+      // The status sits in the section: on the first filing it has just come onto the page, and a screen
+      // reader hears a change only in a region it already knows. Say it a moment later.
+      const say = () => (this.#status.textContent = `Run ${record.runId} filed: ${resultInWords(record)}.`);
+      if (first) window.setTimeout(say, ANNOUNCE_AFTER_MS);
+      else say();
     });
   }
 
@@ -72,10 +84,7 @@ class RunHistory extends HTMLElement {
   #create(record: RunRecord): HTMLElement {
     const template = document.createElement('template');
     template.innerHTML = renderRow(record, this.#signed.get(record.runId) ?? null, { open: true });
-    const row = template.content.firstElementChild as HTMLElement;
-    // A filed row is never held back by the section's entrance (reveal.ts): it starts entered.
-    row.classList.add('is-in');
-    return row;
+    return template.content.firstElementChild as HTMLElement;
   }
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LOAD_VIEWPORTS, NAME, open } from './helpers';
+import { LOAD_VIEWPORTS, NAME, load, open, spread } from './helpers';
 
 const top = (page: Page) => page.locator('#top');
 
@@ -75,6 +75,20 @@ test.describe('pressing Run', () => {
     await expect(page.getByTestId('pause')).toBeFocused();
   });
 
+  test('Pause and Resume hold one width once the demo opens from rest, fonts already in', async ({ page }) => {
+    await open(page, { stage: 'rest' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    await page.getByTestId('run-button').click();
+    const pause = page.getByTestId('pause');
+    await expect(pause).toHaveText('Pause');
+    const measure = async () => ({ pause: (await pause.boundingBox())!.width, reset: (await page.getByTestId('reset').boundingBox())!.x });
+    const playing = await measure();
+    await pause.click();
+    await expect(pause).toHaveText('Resume');
+    expect(await measure()).toEqual(playing);
+  });
+
   test('the demo stays open after the run, after Reset and across systems', async ({ page }) => {
     await open(page, { stage: 'rest' });
     await page.getByTestId('run-button').click();
@@ -84,6 +98,23 @@ test.describe('pressing Run', () => {
     await expect(page.getByTestId('system-switch')).toBeVisible();
   });
 });
+
+for (const viewport of [
+  { width: 375, height: 667 },
+  { width: 320, height: 568 },
+  { width: 820, height: 1180 },
+]) {
+  for (const held of ['script', 'fonts'] as const) {
+    test(`at rest at ${viewport.width}x${viewport.height}, with the ${held} held back, the line and Run do not move`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'the viewports are set explicitly');
+      const { buttonTops, roleTops, cls } = await load(page, viewport, held);
+      expect(buttonTops.length).toBeGreaterThan(5);
+      expect(spread(buttonTops), 'Run').toBeLessThan(4);
+      expect(spread(roleTops), 'the line').toBeLessThan(4);
+      expect(cls).toBeLessThan(0.05);
+    });
+  }
+}
 
 test('outside an automated test the ?stage= hook does nothing', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'one viewport is enough');

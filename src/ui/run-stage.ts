@@ -232,6 +232,8 @@ class RunStage extends HTMLElement {
   #goLive(): void {
     if (!this.#resting()) return;
     this.#section.dataset.stage = 'live';
+    // At rest Pause was not on the page, so its width could not be held: hold it now.
+    this.#reserveWidths();
     this.#reserveRoom();
     this.#statement.measure();
   }

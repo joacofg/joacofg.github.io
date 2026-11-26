@@ -67,6 +67,8 @@ describe('the row line', () => {
       .replace(/<\/span><span/g, '</span> <span')
       .replace(/<[^>]+>/g, '');
     expect(name).toBe(`Run ${recovered.runId} ${recovered.lead.name} Recovered after 5 attempts on Send template 1 min 26 s`);
+    // Built for the page without script: no state to announce while every run shows.
+    expect(/<button[^>]*>/.exec(renderRow(recovered, null))![0]).not.toContain('aria-expanded');
     expect(renderRow(recovered, null, { open: true })).toMatch(/aria-expanded="true"[^>]*>.*<div class="run-body" id="[^"]+" data-open>/s);
   });
 

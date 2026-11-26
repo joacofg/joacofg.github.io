@@ -39,8 +39,8 @@
   --display-min: 9vw;
   --display-max: 14vw;
   --display-phone: 24.5vw;
-  --display-phone-cap: 26vw;
-  --display-rest-tablet: 20vw;   /* the resting name's largest size from 768px to 1024px, where an upright tablet has room */     /* the statement's cap below 768px with script, at every phone width: its reserved height */
+  --display-phone-cap: 26vw;     /* the statement's cap below 768px with script, at every phone width: its reserved height */
+  --display-rest-tablet: 20vw;   /* the resting name's largest size from 768px to 1024px, where an upright tablet has room */
   --display-overshoot: 0.12em;   /* room above and below the statement's masked lines for accents and tails */
   --display-line-gap: 0.12;      /* em between the statement's two lines, so a Q's tail clears the line below */
 
@@ -72,7 +72,7 @@
 
   /* The resting first screen from 48rem: everything in it but the statement (the nav, the line under the name,
      Run, the rows' gaps and room, the section's padding), so the statement can take what is left of the first
-     viewport, within 9-14vw (first-screen.css; the script reads the same size). */
+     viewport, within 9-14vw, 20vw on an upright tablet (first-screen.css; the script reads the same size). */
   --fold-idle: 21rem;
 
   /* Motion */

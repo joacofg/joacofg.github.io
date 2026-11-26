@@ -521,9 +521,10 @@
 @media (max-width: 47.99rem) {
   .first-screen .statement {
     font-size: var(--display-phone);
-    /* Reserved for the cap the script reaches on every phone width (26vw), so the line and Run under
-       the statement do not move when it runs. */
-    min-height: calc((2 * 0.88 + var(--display-line-gap)) * var(--statement-cap, var(--display-phone-cap)));
+    /* Reserved for the cap the script reaches on every phone width once the face is in (26vw), and
+       never for the cap it measures in a fallback face, so the line and Run under the statement move
+       neither when the script runs nor when the face arrives. */
+    min-height: calc((2 * 0.88 + var(--display-line-gap)) * var(--display-phone-cap));
   }
 
   .first-screen .controls {

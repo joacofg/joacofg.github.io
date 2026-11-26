@@ -218,12 +218,13 @@ function enlarged(r: RunRecord, signed: SignedEvent | null): string {
 /**
  * One run's row: its line, a button (`data-disclosure`, src/ui/disclosure.ts)
  * that opens and closes the body under it, then the body: the six frames and
- * the key frames. `open` is the state with script; without script every body
- * shows, whatever the button says, and the cue is not drawn (run-history.css).
+ * the key frames. `open` is the state with script; left out (the rows built
+ * for the page without script), the button says nothing about a state, every
+ * body shows and the cue is not drawn; run-history.ts closes them on upgrade.
  * The button is named by what it shows: the id, the lead, the result and the time
  * (the marks and the cue are hidden from assistive technology).
  */
-export function renderRow(r: RunRecord, signed: SignedEvent | null, { open = false }: { open?: boolean } = {}): string {
+export function renderRow(r: RunRecord, signed: SignedEvent | null, { open }: { open?: boolean } = {}): string {
   const id = escapeHtml(r.runId);
   const { what, time } = resultParts(r);
   const marks = runMarks(r)
@@ -231,7 +232,7 @@ export function renderRow(r: RunRecord, signed: SignedEvent | null, { open = fal
     .join('');
   return [
     `<li class="run-row" data-testid="run-row" data-run-id="${id}" data-result="${resultOf(r).kind}">`,
-    `<h3 class="run-head"><button type="button" class="run-line" aria-expanded="${open}" aria-controls="run-${id}" data-disclosure>`,
+    `<h3 class="run-head"><button type="button" class="run-line"${open === undefined ? '' : ` aria-expanded="${open}"`} aria-controls="run-${id}" data-disclosure>`,
     `<span class="run-id">Run ${id}</span>`,
     `<span class="run-name">${escapeHtml(r.lead.name)}</span>`,
     `<span class="run-marks" aria-hidden="true">${marks}</span>`,

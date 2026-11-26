@@ -77,8 +77,9 @@ test('opened, a decision shows its four labels and every option in its list; Clo
     }
     await expect(e.getByTestId('decision-chose')).toContainText(d.chose);
     await expect(e.getByTestId('decision-result')).toContainText(d.result);
+    // Close sits inside what it closes: it is an action, not a second state to announce.
     const close = e.getByRole('button', { name: `Close: ${d.title}` });
-    await expect(close).toHaveAttribute('aria-expanded', 'true');
+    await expect(close).not.toHaveAttribute('aria-expanded');
     await close.click();
     await expect(e.getByTestId('decision-detail')).toBeHidden();
     await expect(e.getByTestId('decision-toggle')).toHaveAttribute('aria-expanded', 'false');
@@ -326,6 +327,26 @@ test('on a phone the captures stack, the run first, its steps crop at the left e
   expect(runImg.width).toBeGreaterThanOrEqual(Math.min(STEPS_MAX, content.width) - 1);
   expect(Math.abs(retriesImg.width - content.width)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('when the page script starts late, every fold is already open and its button says so', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one viewport is enough');
+  // Past the head script's 3 s fallback, which takes the js class away and shows every fold.
+  await page.route('**/_astro/*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3_500));
+    await route.continue();
+  });
+  await page.goto('/');
+  await expect(page.locator('run-stage[data-ready]')).toHaveCount(1, { timeout: 15_000 });
+  const e = entry(page, 'retries');
+  await expect(e.getByTestId('decision-detail')).toBeVisible();
+  await expect(e.getByTestId('decision-toggle')).toHaveAttribute('aria-expanded', 'true');
+  // One press closes it, as it says.
+  await e.getByTestId('decision-toggle').click();
+  await expect(e.getByTestId('decision-detail')).toBeHidden();
+  await expect(e.getByTestId('decision-toggle')).toHaveAttribute('aria-expanded', 'false');
+  // What the page already showed stays: the earlier runs do not vanish under the visitor.
+  await expect(page.locator('#run-history')).toBeVisible();
 });
 
 test.describe('with script off', () => {

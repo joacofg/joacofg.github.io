@@ -38,12 +38,6 @@ export function startReveal(root: HTMLElement = document.documentElement): void 
   const lists = [...document.querySelectorAll('[data-reveal-items]')];
   const parts = [...document.querySelectorAll('[data-reveal]'), ...lists.flatMap((list) => [...list.children])];
 
-  // A row added later (a run filed into the run history) has its own entrance: it is never held back.
-  const added = new MutationObserver((records) => {
-    for (const r of records) for (const node of r.addedNodes) if (node instanceof Element) node.classList.add('is-in');
-  });
-  for (const list of lists) added.observe(list, { childList: true });
-
   if (!('IntersectionObserver' in window)) {
     enter(parts);
     return;
