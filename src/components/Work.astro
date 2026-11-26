@@ -6,6 +6,7 @@ import { alsoShipped, decisions, work, type Decision as DecisionData, type Fragm
 import { seededRuns } from '../content/seeded-runs';
 import { signedFailure } from '../ui/contact-sheet';
 import runView from '../assets/shots/darwin-workflows-run.png';
+import runSteps from '../assets/shots/darwin-workflows-run-steps.png';
 import retriesPanel from '../assets/shots/darwin-workflows-retries-panel.png';
 import {
   connectionFragment,
@@ -37,17 +38,26 @@ function picture({ picture: p }: DecisionData): string {
 }
 
 // Two real captures of Darwin Workflows open the section, from the development app in English (test data).
-// From 64rem the run view takes eight of the twelve columns and the retries panel four; from 48rem seven and
-// five, so the panel never renders narrower than about 280 px; below, each the full width, the run view first.
+// From 64rem the run view takes eight of the twelve columns and the retries panel four. Under 64rem the run
+// view's text would be too small to read, so the figure shows the crop of its three steps instead (art
+// direction, one alt and one caption for both): from 48rem the two share the row, six and six; below, they
+// stack, the steps first, never wider than their natural 338 px.
 const captures = [
   {
     id: 'run',
     src: runView,
-    alt: "Darwin Workflows' Executions view: a run that succeeded, its three steps marked Succeeded (an inbound webhook, a three-minute wait and a format step) and the input data of the last step.",
-    caption: "Darwin Workflows: one run, step by step, with each step's input and output. Development environment, test data.",
+    alt: "Darwin Workflows' Executions view: a run that succeeded, with its three steps marked Succeeded: an inbound webhook, a three-minute wait and a format step.",
+    caption: 'Darwin Workflows: one run, step by step. Development environment, test data.',
     widths: [640, 1024, 1440, 2160],
-    sizes: '(min-width: 64rem) 64vw, (min-width: 48rem) 56vw, 100vw',
+    sizes: '(min-width: 64rem) 64vw, 100vw',
     fallbackWidth: 1440,
+    narrow: {
+      media: '(width < 64rem)',
+      src: runSteps,
+      widths: [338, 676],
+      sizes: '(min-width: 48rem) 48vw, 338px',
+      fallbackWidth: 676,
+    },
   },
   {
     id: 'retries',
@@ -55,7 +65,7 @@ const captures = [
     alt: "The Automatic retries setting in the workflow editor, with three options: use Darwin's default, always retry, don't retry later. A note says a transient error is retried within seconds and again after 1, 5 and 15 minutes, and a step that sends or writes is retried only when the error proves nothing was sent.",
     caption: 'The retry policy from the first decision below, as the setting it became in the editor.',
     widths: [420, 640, 840],
-    sizes: '(min-width: 64rem) 32vw, (min-width: 48rem) 40vw, 100vw',
+    sizes: '(min-width: 64rem) 32vw, (min-width: 48rem) 48vw, 100vw',
     fallbackWidth: 840,
   },
 ] as const;

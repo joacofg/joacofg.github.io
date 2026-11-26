@@ -1,5 +1,5 @@
 ---
-import { Picture } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import type { HTMLAttributes } from 'astro/types';
 import '../styles/capture.css';
 
@@ -7,37 +7,67 @@ import '../styles/capture.css';
  * A real screenshot as a figure, its caption under it: the one image pipeline
  * for every capture on the page (Work's Darwin Workflows, Projects' Nebula).
  * AVIF and WebP at the given widths, a WebP fallback `fallbackWidth` wide for
- * a browser without srcset, `width` and `height` from the source's ratio so the
- * room is reserved before it loads, and lazy loading. The section places the
+ * a browser without srcset, lazy loading, and `width` and `height` from each
+ * source's own ratio, on the <img> and on every <source>, so the room is
+ * reserved before it loads. `narrow` is art direction: a crop of the same
+ * screen, shown wherever its `media` query matches. The section places the
  * figure in its grid through `class` and its own data attributes.
  */
-type Props = Omit<HTMLAttributes<'figure'>, 'class'> & {
+type Variant = {
   src: ImageMetadata;
-  alt: string;
-  caption: string;
   widths: readonly number[];
   sizes: string;
   /** The fallback <img>'s width; never wider than the source. */
   fallbackWidth: number;
-  class?: string;
 };
 
-const { src, alt, caption, widths, sizes, fallbackWidth, class: className, ...attrs } = Astro.props;
-const width = Math.min(fallbackWidth, src.width);
+type Props = Omit<HTMLAttributes<'figure'>, 'class'> &
+  Variant & {
+    alt: string;
+    caption: string;
+    class?: string;
+    narrow?: Variant & { media: string };
+  };
+
+const { src, widths, sizes, fallbackWidth, alt, caption, class: className, narrow, ...attrs } = Astro.props;
+
+const FORMATS = ['avif', 'webp'] as const;
+
+async function variant({ src, widths, sizes, fallbackWidth }: Variant) {
+  const width = Math.min(fallbackWidth, src.width);
+  const height = Math.round((width * src.height) / src.width);
+  const options = { src, widths: widths.filter((w) => w <= src.width), width, height };
+  const [sources, fallback] = await Promise.all([
+    Promise.all(
+      FORMATS.map(async (format) => ({ type: `image/${format}`, srcset: (await getImage({ ...options, format })).srcSet.attribute })),
+    ),
+    getImage({ ...options, format: 'webp' }),
+  ]);
+  return { sizes, width, height, sources, fallback };
+}
+
+const wide = await variant({ src, widths, sizes, fallbackWidth });
+const crop = narrow ? { ...(await variant(narrow)), media: narrow.media } : undefined;
 ---
 
 <figure class:list={['capture', className]} {...attrs}>
-  <Picture
-    src={src}
-    alt={alt}
-    formats={['avif', 'webp']}
-    fallbackFormat="webp"
-    widths={widths.filter((w) => w <= src.width)}
-    width={width}
-    height={Math.round((width * src.height) / src.width)}
-    sizes={sizes}
-    loading="lazy"
-    decoding="async"
-  />
+  <picture>
+    {
+      crop?.sources.map((s) => (
+        <source media={crop.media} srcset={s.srcset} type={s.type} sizes={crop.sizes} width={crop.width} height={crop.height} />
+      ))
+    }
+    {wide.sources.map((s) => <source srcset={s.srcset} type={s.type} sizes={wide.sizes} width={wide.width} height={wide.height} />)}
+    <img
+      src={wide.fallback.src}
+      srcset={wide.fallback.srcSet.attribute}
+      alt={alt}
+      sizes={wide.sizes}
+      loading="lazy"
+      decoding="async"
+      width={wide.width}
+      height={wide.height}
+    />
+  </picture>
   <figcaption>{caption}</figcaption>
 </figure>

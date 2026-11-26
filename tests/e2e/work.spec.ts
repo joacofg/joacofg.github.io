@@ -145,8 +145,8 @@ test('on a phone each decision is stacked: heading, problem, picture at full wid
 const CAPTURES = [
   {
     id: 'run',
-    alt: "Darwin Workflows' Executions view: a run that succeeded, its three steps marked Succeeded (an inbound webhook, a three-minute wait and a format step) and the input data of the last step.",
-    caption: "Darwin Workflows: one run, step by step, with each step's input and output. Development environment, test data.",
+    alt: "Darwin Workflows' Executions view: a run that succeeded, with its three steps marked Succeeded: an inbound webhook, a three-minute wait and a format step.",
+    caption: 'Darwin Workflows: one run, step by step. Development environment, test data.',
   },
   {
     id: 'retries',
@@ -156,6 +156,11 @@ const CAPTURES = [
 ] as const;
 /** The narrowest the retries panel may render and stay legible, in CSS px. */
 const RETRIES_MIN = 280;
+/** The run's steps crop at its natural size (676 px at 2x), the widest it renders when stacked. */
+const STEPS_MAX = 338;
+/** Which file the run figure shows: the full Executions view from 64rem, the crop of its steps below. */
+const FULL_VIEW = /\/darwin-workflows-run\.[^/]*\.(avif|webp)$/;
+const STEPS_CROP = /\/darwin-workflows-run-steps\.[^/]*\.(avif|webp)$/;
 
 const captures = (page: Page) => work(page).getByTestId('work-captures');
 const capture = (page: Page, id: string) => captures(page).locator(`figure[data-capture="${id}"]`);
@@ -208,20 +213,41 @@ test('two real captures sit between the intro and the first decision, loaded, wi
   }
 });
 
-test('from 48rem the captures share one row, the run view wider, their tops level', async ({ page }, info) => {
+test('the run figure shows the full view from 64rem and the crop of its steps below, each loaded', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the width is set explicitly');
+  for (const [width, file] of [
+    [375, STEPS_CROP],
+    [768, STEPS_CROP],
+    [1440, FULL_VIEW],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const img = capture(page, 'run').locator('img');
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { message: `${width} px` }).toBe(true);
+    expect(await img.evaluate((el: HTMLImageElement) => el.currentSrc), `${width} px`).toMatch(file);
+    // One alt and one caption for both crops.
+    await expect(img).toHaveAttribute('alt', CAPTURES[0].alt);
+    await expect(capture(page, 'run').locator('figcaption')).toHaveText(CAPTURES[0].caption);
+  }
+});
+
+test('from 48rem the captures share one row, tops level: 8 and 4 columns from 64rem, 6 and 6 below', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'side by side from 48rem');
   for (const width of [1440, 1024, 768]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const [run, retries] = await Promise.all([box(capture(page, 'run').locator('img')), box(capture(page, 'retries').locator('img'))]);
-    expect(Math.abs(run.y - retries.y), `${width} px`).toBeLessThanOrEqual(1);
+    const [run, retries] = await Promise.all([box(capture(page, 'run')), box(capture(page, 'retries'))]);
+    const [runImg, retriesImg] = await Promise.all([box(capture(page, 'run').locator('img')), box(capture(page, 'retries').locator('img'))]);
+    expect(Math.abs(runImg.y - retriesImg.y), `${width} px`).toBeLessThanOrEqual(1);
     expect(retries.x, `${width} px`).toBeGreaterThan(run.x + run.width);
-    expect(run.width, `${width} px`).toBeGreaterThan(retries.width);
-    expect(retries.width, `${width} px`).toBeGreaterThanOrEqual(RETRIES_MIN);
+    if (width >= 1024) expect(run.width, `${width} px`).toBeGreaterThan(retries.width * 1.5);
+    else expect(Math.abs(run.width - retries.width), `${width} px`).toBeLessThanOrEqual(1);
+    expect(retriesImg.width, `${width} px`).toBeGreaterThanOrEqual(RETRIES_MIN);
   }
 });
 
-test('on a phone the captures stack, the run view first, each at the full content width', async ({ page }, info) => {
+test('on a phone the captures stack, the run first, its steps crop at the left edge and never wider than its natural size', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phone composition');
   await page.goto('/');
   const content = await work(page).evaluate((section) => {
@@ -235,6 +261,11 @@ test('on a phone the captures stack, the run view first, each at the full conten
     expect(Math.abs(b.x - content.left)).toBeLessThanOrEqual(1);
     expect(Math.abs(b.width - content.width)).toBeLessThanOrEqual(1);
   }
+  const [runImg, retriesImg] = await Promise.all([box(capture(page, 'run').locator('img')), box(capture(page, 'retries').locator('img'))]);
+  expect(Math.abs(runImg.x - content.left)).toBeLessThanOrEqual(1);
+  expect(runImg.width).toBeLessThanOrEqual(STEPS_MAX);
+  expect(runImg.width).toBeGreaterThanOrEqual(Math.min(STEPS_MAX, content.width) - 1);
+  expect(Math.abs(retriesImg.width - content.width)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

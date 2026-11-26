@@ -66,6 +66,7 @@
   --leading-lead: 1.35;          /* lead-size lines that sit close: the thesis line, the stack rows */
   --run-label: 11.64em;          /* the primary button's longest label, "Loading 1,250 prompts…", so no label rewraps the controls */
   --pause-label: 3.81em;         /* Pause's longest label, "Resume" */
+  --steps-crop: 338px;           /* the run's steps crop at its natural size (676 px at 2x), its widest when stacked */
 
   /* The first screen from 64rem: its height from the page top to the step strip's foot, less the statement's,
      so the statement can take what is left of the first viewport, within 9-14vw (first-screen.css; the script's

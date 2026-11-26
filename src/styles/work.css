@@ -32,7 +32,8 @@
 
 /* --- The captures: two real screenshots of Darwin Workflows ------------------ */
 
-/* One row of the page grid from 48rem, tops level; stacked below, the run view first.
+/* One row of the page grid from 48rem, tops level; stacked below, the run first.
+   Under 64rem the run figure shows the crop of its three steps (Work.astro).
    The figure, image and caption rules are the shared capture (capture.css). */
 .work-captures {
   display: grid;
@@ -52,6 +53,13 @@
    does not run into the field. The capture's own edge, not a box around it. */
 .work-capture img {
   border: calc(var(--bar) / 4) solid var(--muted);
+}
+
+/* Stacked, the steps crop keeps its natural size at most, at the left edge. */
+@media (max-width: 47.99rem) {
+  .work-capture[data-capture='run'] img {
+    max-width: var(--steps-crop);
+  }
 }
 
 /* --- The decisions --------------------------------------------------------- */
@@ -429,13 +437,13 @@
     grid-column: 1 / span 8;
   }
 
-  /* Seven and five, so the retries panel stays about 300 px wide at 768. */
+  /* Six and six: the steps crop and the retries panel, about 360 px each at 768. */
   .work-capture[data-capture='run'] {
-    grid-column: 1 / span 7;
+    grid-column: 1 / span 6;
   }
 
   .work-capture[data-capture='retries'] {
-    grid-column: 8 / -1;
+    grid-column: 7 / -1;
   }
 }
 
