@@ -31,12 +31,12 @@ function engineSeconds(text: string): number {
 }
 
 test.describe('nav', () => {
-  test('desktop shows the name, the four sections and the CV; phone shows the name and the CV', async ({
+  test('desktop shows the four sections and the CV; phone shows the CV; the name is the statement, not a link', async ({
     page,
   }, info) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('link', { name: 'Joaquin Gamboa' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Joaquin Gamboa' })).toHaveCount(0);
     const sections = ['Work', 'Projects', 'About', 'Contact'];
     if (info.project.name === 'desktop') {
       for (const name of sections) await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
@@ -346,10 +346,10 @@ test('the after-line, the link to the run history and the button beside it are a
   await expect.poll(async () => (await seen(page)).live.at(-1)).toContain('That retry and replay is my design.');
   expect((await seen(page)).live.at(-1)).toContain('Now make it time out');
   // The run was filed below: a link beside the after-line says where, and is announced with it.
-  const link = page.getByRole('link', { name: 'See it in the run history' });
+  const link = page.getByRole('link', { name: 'See it in your runs' });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', '#run-history');
-  expect((await seen(page)).live.at(-1)).toContain('See it in the run history.');
+  expect((await seen(page)).live.at(-1)).toContain('See it in your runs.');
   await link.click();
   await expect(page.locator('#run-history [data-testid="run-row"]').first()).toBeInViewport();
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -359,7 +359,7 @@ test('the after-line, the link to the run history and the button beside it are a
   await expect(page.getByTestId('after-line')).toBeVisible({ timeout: 20_000 });
   await expect.poll(async () => (await seen(page)).live.at(-1)).toBe("That is Nebula's router, replayed on its own evaluation data. I built it for my thesis.");
   // A router run is not filed, so there is no link to the run history.
-  await expect(page.getByRole('link', { name: 'See it in the run history' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'See it in your runs' })).toBeHidden();
 });
 
 test('the link to the run history shows only once the run is filed', async ({ page }, info) => {
@@ -367,7 +367,7 @@ test('the link to the run history shows only once the run is filed', async ({ pa
   await open(page);
   const rows = page.locator('#run-history [data-testid="run-row"]');
   const seeded = await rows.count();
-  const link = page.getByRole('link', { name: 'See it in the run history' });
+  const link = page.getByRole('link', { name: 'See it in your runs' });
   // Step to the run's result and hold there: events are still queued, so the run is not filed yet.
   for (let i = 0; i < 80 && (await section(page).getAttribute('data-state')) !== 'ok'; i++) await page.getByTestId('step').click();
   await expect(section(page)).toHaveAttribute('data-state', 'ok');
@@ -382,7 +382,7 @@ test('the link to the run history shows only once the run is filed', async ({ pa
   await expect.poll(async () => (await seen(page)).filed.length, { timeout: 30_000 }).toBe(1);
   await expect(rows).toHaveCount(seeded + 1);
   await expect(link).toBeVisible();
-  await expect.poll(async () => (await seen(page)).live.at(-1)).toContain('See it in the run history.');
+  await expect.poll(async () => (await seen(page)).live.at(-1)).toContain('See it in your runs.');
 });
 
 test('a polite live region announces the run while the h1 stays the same', async ({ page }, info) => {
@@ -474,17 +474,17 @@ test.describe('the step strip sits inside the first viewport', () => {
   }
 });
 
-// The first paint, from CSS alone, has the scripted layout: the strip and the text under the statement
-// stay put while the script or the fonts arrive (final review I1).
+// The first paint, from CSS alone, has the scripted layout: the line under the name and the Run button
+// stay put while the script or the fonts arrive (final review I1, redone for the resting screen).
 test.describe('the first screen does not move while it loads', () => {
   for (const viewport of LOAD_VIEWPORTS) {
     for (const held of ['script', 'fonts'] as const) {
       test(`at ${viewport.width}x${viewport.height}, with the ${held} held back`, async ({ page }, info) => {
         test.skip(info.project.name !== 'desktop', 'desktop viewports');
-        const { stripTops, ledeTops } = await load(page, viewport, held);
-        expect(stripTops.length).toBeGreaterThan(5);
-        expect(spread(stripTops), 'the step strip').toBeLessThan(4);
-        expect(spread(ledeTops), 'the lede').toBeLessThan(4);
+        const { buttonTops, roleTops } = await load(page, viewport, held);
+        expect(buttonTops.length).toBeGreaterThan(5);
+        expect(spread(buttonTops), 'the Run button').toBeLessThan(4);
+        expect(spread(roleTops), 'the line under the name').toBeLessThan(4);
       });
     }
   }
@@ -495,14 +495,13 @@ test.describe('with script disabled', () => {
 
   test('shows the person and a finished run, and hides nothing', async ({ page }, info) => {
     await page.goto('/');
-    await expect(page.getByText('Software Engineer. Backend, AI and integrations.')).toBeVisible();
-    await expect(page.getByText('Buenos Aires. EU citizen, no visa needed.')).toBeVisible();
-    await expect(page.getByText(/^I'm a backend engineer\./)).toBeVisible();
+    await expect(page.locator('#top').getByTestId('role')).toHaveText('Software Engineer');
+    await expect(page.getByText(/^I'm a backend engineer\./)).toHaveCount(0);
     await expect(page.getByTestId('statement')).toHaveText(NAME);
     // Nothing runs without script: the label says what the finished run below is.
     expect(await page.locator('#top').innerText()).not.toContain('running in your browser');
     // (Through CSS: Playwright's text matching skips what sits in a noscript element.)
-    const label = page.locator('#top .lede .run-label').filter({ visible: true });
+    const label = page.locator('#top .run-label').filter({ visible: true });
     await expect(label).toHaveText('A finished run of a small engine modelled on Darwin Workflows, played when this page was built.');
     const links = info.project.name === 'desktop' ? page.getByRole('navigation', { name: 'Main' }) : page.getByRole('contentinfo');
     // On a phone the footer, which is the Contact section, links the other three.

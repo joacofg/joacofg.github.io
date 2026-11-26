@@ -15,17 +15,20 @@ const PHONE_MAX_VW = 26;
  * at the cap, so a size change never moves what follows.
  * - Below 768px the cap is the largest size any pair in `pairs` can take at
  *   this width, at most 26vw, so each state is as large as it fits.
- * - From 768px up sizes stay within 9 to 14vw, and the cap also keeps the
- *   `floor` (the lowest edge that must stay in view: the step strip or the
- *   router figure, whichever reaches lower) inside the first viewport, from 64rem.
- *   There CSS paints the same cap first (`--fold-rest`, first-screen.css), so this
- *   measure corrects it by a pixel at most and the first screen does not jump.
+ * - From 768px up sizes stay within 9 to 14vw. While the first screen rests,
+ *   CSS sets the cap (`--fold-idle`, first-screen.css) and `restCap` reads it,
+ *   so the first paint already has it and nothing jumps when the script runs.
+ *   Live, the cap also keeps the `floor` (the lowest edge that must stay in
+ *   view: the step strip or the router figure, whichever reaches lower) inside
+ *   the first viewport, from 64rem.
  */
 export class StatementView {
   readonly #el: HTMLElement;
   readonly #lines: HTMLElement[];
   /** The viewport y of the lowest edge that must stay in the first viewport, if any. */
   readonly #floor: (() => number) | null;
+  /** The cap CSS sets while the first screen rests, in px; `null` once it is live. */
+  readonly #restCap: (() => number | null) | null;
   readonly #pairs: [string, string][];
   readonly #reduced = matchMedia('(prefers-reduced-motion: reduce)');
   readonly #phone = matchMedia('(max-width: 47.99rem)');
@@ -35,10 +38,14 @@ export class StatementView {
   /** The viewport width the cap was measured at. */
   #measuredWidth = 0;
 
-  constructor(el: HTMLElement, opts: { floor?: () => number; pairs?: [string, string][] } = {}) {
+  constructor(
+    el: HTMLElement,
+    opts: { floor?: () => number; restCap?: () => number | null; pairs?: [string, string][] } = {},
+  ) {
     this.#el = el;
     this.#lines = [...el.querySelectorAll<HTMLElement>('[data-line]')];
     this.#floor = opts.floor ?? null;
+    this.#restCap = opts.restCap ?? null;
     this.#pairs = opts.pairs ?? [];
   }
 
@@ -82,6 +89,12 @@ export class StatementView {
       const best = Number.isFinite(narrowest) ? (this.#contentWidth() * 0.985) / narrowest : Infinity;
       this.#cap = Math.min(PHONE_MAX_VW * vw, best);
       this.#apply(this.#cap);
+      return;
+    }
+    const rest = this.#restCap?.() ?? null;
+    if (rest !== null) {
+      this.#cap = rest;
+      this.#apply(rest);
       return;
     }
     let cap = MAX_VW * vw;

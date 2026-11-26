@@ -14,10 +14,11 @@ const repoLabel = site.nebulaRepo.replace(/^https:\/\//, '');
 
 const intro =
   'Nebula is the LLM gateway I built for my thesis. Its router sends each prompt to the cheapest model that can answer it: a local model, an economy model or a frontier model.';
-const notes = [
+// The limits stay in view; how the numbers were measured is folded under the thesis line.
+const limits = '1,000 Spanish and 250 English prompts. No production users.';
+const method = [
   'The figure above replays the whole corpus with thresholds fitted on it. The thesis numbers are cross-validated instead, so they can come out a little lower than the figure\'s.',
   'Cosine similarity did not track answer quality, so I replaced it with two LLM judges.',
-  '1,000 Spanish and 250 English prompts. No production users.',
 ];
 
 // The console exists only in Spanish; each capture says in English what it shows.
@@ -26,14 +27,13 @@ const shots = [
     id: 'evaluation',
     src: evaluation,
     alt: "Nebula's router evaluation screen: a curve of answer quality against cost per 1,000 prompts, with the chosen operating point at a 0.95 quality target, 31% cheaper than sending everything to the frontier model, and how the prompts split across the local, economy and frontier tiers.",
-    caption:
-      "The router's quality-against-cost curve, with the operating point chosen at a 0.95 target, in the console I built in Spanish for the thesis.",
+    caption: "The router's quality-against-cost curve at a 0.95 target, in the console I built in Spanish.",
   },
   {
     id: 'observability',
     src: observability,
     alt: "Nebula's observability screen: a log of nine requests with the tier and model each one went to, and a panel showing why one request went to the economy model: its local score of 0.7574 fell short of the 0.76 threshold and its economy score of 0.9042 cleared 0.90.",
-    caption: 'The request log, with the tier each request went to, and why one request went to the economy model.',
+    caption: 'The request log, and why one request went to the economy model.',
   },
 ] as const;
 
@@ -76,7 +76,18 @@ const FALLBACK_WIDTH = 1440;
 
   <div class="projects-notes" data-reveal-items>
     <p class="projects-thesis" data-testid="thesis-line">{thesisLine(data.nested)}</p>
-    {notes.map((note) => <p>{note}</p>)}
+    <p>{limits}</p>
+    <button
+      type="button"
+      class="fold-button scripted"
+      aria-expanded="false"
+      aria-controls="projects-method"
+      data-disclosure
+      data-testid="projects-method-toggle">How it was measured</button
+    >
+    <div class="projects-method" id="projects-method" data-testid="projects-method">
+      {method.map((note) => <p>{note}</p>)}
+    </div>
   </div>
 
   {

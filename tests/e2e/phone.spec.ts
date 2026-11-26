@@ -11,7 +11,8 @@ const WIDTHS = [320, 375, 768];
 async function at(page: Page, width: number) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width, height: 812 });
-  await page.goto('/');
+  // The demo open, as after Run, so its controls are measured too (?stage=live, a test hook).
+  await page.goto('/?stage=live');
   await expect(page.locator('run-stage[data-ready]')).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
 }

@@ -34,8 +34,15 @@ test('the section says what Nebula is, links its repository and states its limit
   );
   const link = section(page).getByRole('link', { name: 'github.com/joacofg/nebula.ai' });
   await expect(link).toHaveAttribute('href', site.nebulaRepo);
+  await expect(section(page).getByText('1,000 Spanish and 250 English prompts. No production users.')).toBeVisible();
+  // How the numbers were measured is folded under the thesis line, one button away.
+  const toggle = section(page).getByRole('button', { name: 'How it was measured' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(section(page).getByTestId('projects-method')).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(section(page).getByTestId('projects-method')).toBeVisible();
   await expect(section(page)).toContainText('Cosine similarity did not track answer quality, so I replaced it with two LLM judges.');
-  await expect(section(page)).toContainText('1,000 Spanish and 250 English prompts. No production users.');
   await expect(section(page)).toContainText(
     'The figure above replays the whole corpus with thresholds fitted on it. The thesis numbers are cross-validated instead, so they can come out a little lower than the figure\'s.',
   );
@@ -76,7 +83,7 @@ test('two captures of the console, each with alt text and a caption', async ({ p
     });
     expect(fallback).toBeLessThanOrEqual(1440);
   }
-  await expect(shots.nth(0).locator('figcaption')).toContainText('built in Spanish for the thesis');
+  await expect(shots.nth(0).locator('figcaption')).toContainText('built in Spanish');
   await expect(shots.nth(1).locator('figcaption')).toContainText('economy model');
 });
 
@@ -392,6 +399,8 @@ test.describe('without script', () => {
     await expect(section(page).locator('.router-static')).toContainText('31% cheaper than sending every prompt to gpt-4.1');
     await expect(section(page).getByTestId('thesis-line')).toContainText('31% cheaper (95% CI 28 to 35) at a 0.95 target, 57% (54 to 61) at 0.90');
     await expect(section(page)).toContainText('No production users.');
+    await expect(section(page).getByTestId('projects-method')).toBeVisible();
+    await expect(section(page).getByTestId('projects-method-toggle')).toBeHidden();
     await expect(section(page).getByTestId('projects-run')).toBeHidden();
     await expect(section(page).locator('figure.projects-shot img')).toHaveCount(2);
   });

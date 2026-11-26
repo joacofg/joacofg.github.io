@@ -178,6 +178,11 @@
   margin-block-start: var(--space-5);
 }
 
+.projects-method {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .projects-thesis {
   font-size: var(--step-lead);
   font-weight: 600;

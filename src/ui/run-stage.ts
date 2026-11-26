@@ -106,6 +106,7 @@ class RunStage extends HTMLElement {
     slot: HTMLElement;
   };
   readonly #desktop = matchMedia('(min-width: 64rem)');
+  readonly #wide = matchMedia('(min-width: 48rem)');
   /** How far below the region's top the strip or the router figure reaches, whichever is lower (from 64rem). */
   #floorDepth = 0;
   #system: System = 'workflow';
@@ -156,13 +157,20 @@ class RunStage extends HTMLElement {
     };
     // From 64rem the step strip and the router figure must both lie inside the first viewport, whichever is shown.
     const floor = () => this.#parts.region.getBoundingClientRect().top + this.#floorDepth;
-    this.#statement = new StatementView(q('statement'), { floor, pairs: ALL_STATEMENTS });
+    // At rest CSS sizes the statement (the h1 carries the same size); the script reads it rather than work it out.
+    const headline = q('statement').parentElement!;
+    const restCap = () => (this.#resting() && this.#wide.matches ? parseFloat(getComputedStyle(headline).fontSize) : null);
+    this.#statement = new StatementView(q('statement'), { floor, restCap, pairs: ALL_STATEMENTS });
     this.#reserveRoom();
     // Measure now, before the fonts arrive: the reserved height barely depends on the face, so nothing jumps when they do.
     this.#statement.measure();
 
     const run = this.#parts.run;
-    run.addEventListener('click', () => (this.#system === 'router' ? this.#route() : this.#start(this.#selectedScenario())));
+    run.addEventListener('click', () => {
+      this.#goLive();
+      if (this.#system === 'router') this.#route();
+      else this.#start(this.#selectedScenario());
+    });
     this.#parts.pause.addEventListener('click', () => this.#togglePause());
     q('step').addEventListener('click', () => this.#step());
     q('reset').addEventListener('click', () => this.#reset());
@@ -198,7 +206,10 @@ class RunStage extends HTMLElement {
 
     // Test hook: ?statement=<i> shows ALL_STATEMENTS[i] without running anything, for the fit tests.
     // Inert in a visitor's browser: it answers only when the browser is driven by automation.
-    const pick = navigator.webdriver ? new URLSearchParams(location.search).get('statement') : null;
+    const params = navigator.webdriver ? new URLSearchParams(location.search) : null;
+    // Test hook: ?stage=live opens the demo as Run does, without running anything.
+    if (params?.get('stage') === 'live') this.#goLive();
+    const pick = params?.get('statement') ?? null;
     const pair = pick === null ? undefined : ALL_STATEMENTS[Number(pick)];
     if (pair) {
       // A pair shown this way only measures fit; keep the field idle.
@@ -208,6 +219,21 @@ class RunStage extends HTMLElement {
     }
     this.#render();
     this.dataset.ready = '';
+  }
+
+  #resting(): boolean {
+    return this.#section.dataset.stage !== 'live';
+  }
+
+  /**
+   * The first press of Run opens the demo around it: the switches, the transport, the status and the
+   * system region appear, and the statement is fitted above the strip. It stays open for the visit.
+   */
+  #goLive(): void {
+    if (!this.#resting()) return;
+    this.#section.dataset.stage = 'live';
+    this.#reserveRoom();
+    this.#statement.measure();
   }
 
   #selectedScenario(): ScenarioId {
@@ -562,7 +588,8 @@ class RunStage extends HTMLElement {
     region.style.minHeight = '';
     slot.style.minWidth = '';
     this.#floorDepth = 0;
-    if (!this.#desktop.matches) return;
+    // At rest the region is not on the page; it is measured when the demo opens.
+    if (!this.#desktop.matches || this.#resting()) return;
     const section = this.#section;
     const system = section.dataset.system;
     const off = [scenarios.hasAttribute('data-off'), targets.hasAttribute('data-off')];

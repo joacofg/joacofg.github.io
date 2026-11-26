@@ -8,12 +8,22 @@ const runs = seededRuns();
 const rows = (await Promise.all(runs.map(async (r) => renderRow(r, await signedFailure(r))))).join('');
 ---
 
-<section id="run-history" class="run-history grid" aria-labelledby="run-history-title">
+<!-- With script the section waits for the visitor's first run (data-empty, run-history.css): then it is
+     "Your runs", their runs open on top and the earlier ones folded under one button. Without script
+     it is the earlier runs, every one shown. -->
+<section id="run-history" class="run-history grid" aria-labelledby="run-history-title" data-empty>
   <run-history>
-    <h2 id="run-history-title" class="sheet-heading" data-reveal="line"><span>Run history</span></h2>
-    <p class="sheet-lede" data-reveal>Every run you start above is filed here, next to a few earlier ones. Open one to see what the engine recorded.</p>
-    <ol class="sheet" data-sheet data-reveal-items aria-label="Runs, newest first" set:html={rows} />
-    <button class="sheet-more" type="button" data-testid="show-all" hidden>Show all {runs.length} runs</button>
+    <h2 id="run-history-title" class="sheet-heading" data-reveal="line"><span data-title>Run history</span></h2>
+    <ol class="runs" data-mine aria-label="Your runs, newest first"></ol>
+    <button
+      type="button"
+      class="fold-button runs-more scripted"
+      aria-expanded="false"
+      aria-controls="earlier-runs"
+      data-disclosure
+      data-testid="earlier-runs">{runs.length} earlier runs</button
+    >
+    <ol id="earlier-runs" class="runs runs-earlier" aria-label="Earlier runs, newest first" set:html={rows} />
     <p class="visually-hidden" role="status"></p>
   </run-history>
 </section>

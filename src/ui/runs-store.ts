@@ -6,6 +6,10 @@ export const MAX_ROWS = 12;
 export type RunsStore = {
   /** Every row, newest first: the visitor's runs, then the seeded ones. */
   all(): RunRecord[];
+  /** The visitor's runs, newest first. */
+  mine(): RunRecord[];
+  /** The earlier runs, in the order given. */
+  seeded(): RunRecord[];
   /** Files a visitor's run at the top; beyond MAX_ROWS the oldest visitor run goes, never a seeded one. */
   file(r: RunRecord): void;
   subscribe(fn: () => void): () => void;
@@ -20,6 +24,8 @@ export function createRunsStore(seed: RunRecord[]): RunsStore {
 
   return {
     all: () => [...filed, ...seeded],
+    mine: () => [...filed],
+    seeded: () => [...seeded],
     file(r) {
       filed = [r, ...filed].slice(0, room);
       for (const fn of [...listeners]) fn();

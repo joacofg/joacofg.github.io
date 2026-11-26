@@ -20,6 +20,15 @@ describe('createRunsStore', () => {
     expect(ids(store.all())).toEqual(['a91f', '7c1e']);
   });
 
+  test("mine and seeded split the rows: the visitor's runs newest first, then the earlier ones", () => {
+    const store = createRunsStore([record('a91f'), record('7c1e')]);
+    expect(ids(store.mine())).toEqual([]);
+    store.file(visitor(1));
+    store.file(visitor(2));
+    expect(ids(store.mine())).toEqual(['0002', '0001']);
+    expect(ids(store.seeded())).toEqual(['a91f', '7c1e']);
+  });
+
   test('file puts the newest run first, above the seeded runs', () => {
     const store = createRunsStore([record('a91f'), record('7c1e')]);
     store.file(visitor(1));

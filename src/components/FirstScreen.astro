@@ -18,17 +18,13 @@ const idle = initialView(workflow);
 
 // The page without script shows a finished rate_limit run, played here on the real engine.
 const finished = playToEnd({ runId: '0a1f', scenario: 'rate_limit', lead: LEADS[0] }).view;
-
-const sentence = `I'm a backend engineer. I lead development of the automation engine behind ${site.darwin.runs} at Darwin AI, and I built an LLM gateway that routes each prompt to the cheapest model that can answer it.`;
 ---
 
-<section id="top" class="first-screen grid" data-state="idle" data-system="workflow" aria-labelledby="page-title">
+<!-- At rest the first screen is the name, one line and Run (data-stage="rest"). Pressing Run opens the
+     whole demo around it (data-stage="live", run-stage.ts) and it stays open for the visit. -->
+<section id="top" class="first-screen grid" data-state="idle" data-system="workflow" data-stage="rest" aria-labelledby="page-title">
   <run-stage>
     <Nav />
-    <div class="who">
-      <p>{site.role}</p>
-      <p>{site.location}</p>
-    </div>
 
     <!-- The page's title is the statement: on screen it shows the run's state, so its changing lines are
          hidden from assistive technology, which hears the stable name and role instead. -->
@@ -40,11 +36,7 @@ const sentence = `I'm a backend engineer. I lead development of the automation e
       </span>
     </h1>
 
-    <div class="lede">
-      <p class="sentence">{sentence}</p>
-      <p class="run-label scripted" data-run-label>A small engine running in your browser, modelled on Darwin Workflows.</p>
-      <noscript><p class="run-label">A finished run of a small engine modelled on Darwin Workflows, played when this page was built.</p></noscript>
-    </div>
+    <p class="role" data-testid="role">{site.role}</p>
 
     <div class="controls scripted">
       <div class="controls-select">
@@ -85,13 +77,15 @@ const sentence = `I'm a backend engineer. I lead development of the automation e
       </div>
     </div>
 
+    <p class="run-label scripted" data-run-label>A small engine running in your browser, modelled on Darwin Workflows.</p>
+
     <div class="status scripted">
       <div class="status-line" data-after>
         <p class="status-sub" data-sub></p>
         <p class="after-line" data-testid="after-line" hidden></p>
         <button class="chip" type="button" data-testid="try-timeout" hidden>Now make it time out</button>
       </div>
-      <a class="after-link" href="#run-history" data-testid="run-history-link" hidden>See it in the run history</a>
+      <a class="after-link" href="#run-history" data-testid="run-history-link" hidden>See it in your runs</a>
       <p class="chip chip-time">
         <span class="chip-time-label" data-clock-label>Engine time</span>
         <span data-testid="engine-time">0 s</span>
@@ -100,6 +94,7 @@ const sentence = `I'm a backend engineer. I lead development of the automation e
     </div>
 
     <noscript>
+      <p class="run-label">A finished run of a small engine modelled on Darwin Workflows, played when this page was built.</p>
       <RunPanels view={finished} workflow={workflow} live={false} />
       <p class="after-line after-static">{afterLine('rate_limit')}</p>
     </noscript>

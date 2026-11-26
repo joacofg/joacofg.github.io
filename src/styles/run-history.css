@@ -1,4 +1,4 @@
-/* The run history: a contact sheet on the dark field, under the first screen.
+/* The run history: one line per run on the dark field, under the first screen; each opens to its frames.
    Every rule is scoped under .run-history; the rows come from
    src/ui/contact-sheet.ts as HTML strings, so these are global, not Astro-scoped.
    Borders, table lines and monospace appear only inside the [data-ui] roots. */
@@ -27,67 +27,147 @@
   text-transform: uppercase;
 }
 
-.run-history .sheet-lede {
-  max-width: var(--measure);
-  font-size: var(--step-lead);
-  margin-block-end: var(--space-4);
+/* With script the section waits for the visitor's first run (src/ui/run-history.ts); in print it shows. */
+@media screen {
+  .js .run-history[data-empty] {
+    display: none;
+  }
 }
 
-.run-history .sheet {
+.run-history .runs {
   list-style: none;
   display: grid;
-  gap: var(--space-5);
 }
 
-/* Title line: a real button (the disclosure's summary), at least 44 px tall. */
-.run-history .sheet-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
+/* The visitor's runs sit above the button for the earlier ones; with none yet, the list takes no room. */
+.run-history .runs:empty {
+  display: none;
+}
+
+.run-history .runs-earlier {
+  margin-block-start: var(--space-2);
+}
+
+/* One line per run: its id, the lead, a mark per frame, the result and the engine time, then the cue.
+   The whole line is the button that opens the run, at least 44 px tall. */
+.run-history .run-line {
+  display: grid;
+  grid-template-columns: 5.5em minmax(7em, 10em) auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--space-4);
+  width: 100%;
   min-height: var(--target);
-  padding-block: var(--space-2);
-  list-style: none;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
   cursor: pointer;
+  transition: opacity 140ms var(--ease-out);
+}
+
+.run-history .run-line:active {
+  opacity: 0.7;
+}
+
+.run-history .run-id {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.run-history .run-marks {
+  display: inline-flex;
+  gap: calc(var(--bar) * 0.75);
+}
+
+.run-history .run-marks [data-s] {
+  width: calc(var(--bar) * 2.5);
+  height: calc(var(--bar) * 2.5);
+  background: var(--track);
+}
+
+.run-history .run-marks [data-s='succeeded'] {
+  background: var(--ok-text);
+}
+
+.run-history .run-marks [data-s='recovered'] {
+  background: var(--accent);
+}
+
+.run-history .run-marks [data-s='failed'] {
+  background: var(--fail-text);
+}
+
+.run-history .run-row[data-result='failed'] .run-result {
+  color: var(--fail-text);
+}
+
+.run-history .run-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.run-history .run-cue {
   font-weight: 600;
   text-decoration-line: underline;
-  text-decoration-color: transparent;
+  text-decoration-thickness: 0.08em;
   text-underline-offset: 0.2em;
-  transition:
-    text-decoration-color 180ms var(--ease-out),
-    transform 140ms var(--ease-out);
+  transition: text-decoration-thickness 180ms var(--ease-out);
 }
 
-.run-history .sheet-title::-webkit-details-marker {
+@media (hover: hover) {
+  .run-history .run-line:hover .run-cue {
+    text-decoration-thickness: 0.15em;
+  }
+}
+
+.run-history .run-cue-close,
+.run-history .run-line[aria-expanded='true'] .run-cue-open {
   display: none;
 }
 
-.run-history .sheet-title:hover {
-  text-decoration-color: currentColor;
-}
-
-.run-history .sheet-title:active {
-  transform: scale(0.99);
-}
-
-.run-history .sheet-cue {
-  flex: none;
-  color: var(--muted);
-  font-weight: 400;
-  transition: color 180ms var(--ease-out);
-}
-
-.run-history .sheet-title:hover .sheet-cue {
-  color: var(--ink);
-}
-
-.run-history .sheet-cue-close,
-.run-history details[open] .sheet-cue-open {
-  display: none;
-}
-
-.run-history details[open] .sheet-cue-close {
+.run-history .run-line[aria-expanded='true'] .run-cue-close {
   display: inline;
+}
+
+/* Without script every run is open and the line opens nothing: no cue. */
+@media (scripting: none) {
+  .run-history .run-cue {
+    display: none;
+  }
+
+  .run-history .run-line {
+    cursor: default;
+  }
+}
+
+/* Phone: the id, the lead and the cue on the first line, the result across the width under them.
+   The marks and the time wait for the frames, which say both once the run is open. */
+@media (max-width: 47.99rem) {
+  .run-history .run-line {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+  }
+
+  .run-history .run-result {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+
+  .run-history .run-cue {
+    grid-area: 1 / 3;
+  }
+
+  .run-history .run-marks,
+  .run-history .run-time {
+    display: none;
+  }
+}
+
+.run-history .run-body {
+  padding-block: var(--space-2) var(--space-5);
 }
 
 /* Frames: legible miniatures of each step, printed light on the dark field. */
@@ -196,58 +276,6 @@
   font-weight: 400;
 }
 
-/* A filed run's row waits unexposed, under a cover of the unexposed tone,
-   until it first comes into view (src/ui/run-history.ts). Then its frames
-   expose one after another, a short shutter wipe left to right, and the cover
-   is gone for good. Transform only. */
-@keyframes frame-shutter {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-
-.run-history [data-exposing] .frame::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--surface);
-  transform-origin: right center;
-}
-
-.run-history [data-exposing='playing'] .frame::after {
-  animation: frame-shutter 260ms var(--ease-expo) both;
-}
-
-.run-history [data-exposing='playing'] .frame:nth-child(2)::after {
-  animation-delay: 80ms;
-}
-
-.run-history [data-exposing='playing'] .frame:nth-child(3)::after {
-  animation-delay: 160ms;
-}
-
-.run-history [data-exposing='playing'] .frame:nth-child(4)::after {
-  animation-delay: 240ms;
-}
-
-.run-history [data-exposing='playing'] .frame:nth-child(5)::after {
-  animation-delay: 320ms;
-}
-
-.run-history [data-exposing='playing'] .frame:nth-child(6)::after {
-  animation-delay: 400ms;
-}
-
-/* Reduced motion: no cover and no wipe; the frames are simply visible. */
-@media (prefers-reduced-motion: reduce) {
-  .run-history [data-exposing] .frame::after {
-    content: none;
-  }
-}
-
 /* The enlargement: the row's two key frames at reading size. */
 .run-history .sheet-enlarged {
   display: grid;
@@ -352,41 +380,7 @@
   font-weight: 600;
 }
 
-/* "Show all N runs": a phone-only button. */
-.run-history .sheet-more {
-  justify-self: stretch;
-  min-height: var(--target);
-  padding-inline: var(--space-3);
-  border: 0;
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 180ms var(--ease-out),
-    transform 140ms var(--ease-out);
-}
-
-.run-history .sheet-more:hover {
-  background: var(--track);
-}
-
-.run-history .sheet-more:active {
-  transform: scale(0.97);
-}
-
-/* Phone: the newest rows only, until "Show all" (PHONE_ROWS in src/ui/run-history.ts). */
-@media (max-width: 47.99rem) {
-  .run-history[data-collapsed] .sheet-row:nth-child(n + 4) {
-    display: none;
-  }
-}
-
 @media (min-width: 48rem) {
-  .run-history .sheet-more {
-    display: none;
-  }
-
   .run-history .sheet-frames {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

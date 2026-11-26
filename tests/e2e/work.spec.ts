@@ -34,7 +34,13 @@ test('the section follows the run history, on the paper field, with its heading 
   expect(ink).toBe('rgb(17, 17, 17)');
 });
 
-test('each decision shows its heading, its four labels, every option in its list and a picture with alt text', async ({ page }) => {
+/** Opens a decision the way a visitor does: its button. */
+async function openDecision(e: Locator) {
+  await e.getByTestId('decision-toggle').click();
+  await expect(e.getByTestId('decision-toggle')).toHaveAttribute('aria-expanded', 'true');
+}
+
+test('each decision reads at a glance: its heading, its summary, its picture and a closed button', async ({ page }) => {
   await page.goto('/');
   expect(await work(page).locator('[data-decision]').evaluateAll((els) => els.map((e) => e.getAttribute('data-decision')))).toEqual(
     decisions.map((d) => d.id),
@@ -42,20 +48,65 @@ test('each decision shows its heading, its four labels, every option in its list
   for (const d of decisions) {
     const e = entry(page, d.id);
     await expect(e.getByRole('heading', { level: 3, name: d.title })).toBeVisible();
-    for (const label of LABELS[d.id]) await expect(e.getByRole('heading', { level: 4, name: label })).toBeVisible();
-
-    const options = e.getByTestId('rejected').getByRole('listitem');
-    await expect(options).toHaveCount(d.rejected.length);
-    for (const [i, { option, why }] of d.rejected.entries()) {
-      await expect(options.nth(i)).toContainText(option);
-      await expect(options.nth(i)).toContainText(why);
-    }
+    await expect(e.getByTestId('decision-summary')).toHaveText(d.summary);
+    const toggle = e.getByRole('button', { name: 'Options, costs and result' });
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toHaveAttribute('aria-controls', `decision-${d.id}-detail`);
+    await expect(e.getByTestId('decision-detail')).toBeHidden();
 
     const picture = e.getByRole('figure');
     await expect(picture).toHaveCount(1);
     await expect(picture).toBeVisible();
     const name = (await picture.getAttribute('aria-label')) ?? (await picture.locator('img').getAttribute('alt'));
     expect(name?.length ?? 0, d.id).toBeGreaterThan(20);
+  }
+});
+
+test('opened, a decision shows its four labels and every option in its list; Close folds it and hands focus back', async ({ page }) => {
+  await page.goto('/');
+  for (const d of decisions) {
+    const e = entry(page, d.id);
+    await openDecision(e);
+    for (const label of LABELS[d.id]) await expect(e.getByRole('heading', { level: 4, name: label })).toBeVisible();
+    const options = e.getByTestId('rejected').getByRole('listitem');
+    await expect(options).toHaveCount(d.rejected.length);
+    for (const [i, { option, why }] of d.rejected.entries()) {
+      await expect(options.nth(i)).toContainText(option);
+      await expect(options.nth(i)).toContainText(why);
+    }
+    await expect(e.getByTestId('decision-chose')).toContainText(d.chose);
+    await expect(e.getByTestId('decision-result')).toContainText(d.result);
+    const close = e.getByRole('button', { name: `Close: ${d.title}` });
+    await expect(close).toHaveAttribute('aria-expanded', 'true');
+    await close.click();
+    await expect(e.getByTestId('decision-detail')).toBeHidden();
+    await expect(e.getByTestId('decision-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(e.getByTestId('decision-toggle')).toBeFocused();
+  }
+});
+
+test('a decision opens and closes by keyboard, with a visible focus ring', async ({ page }) => {
+  await page.goto('/');
+  const e = entry(page, 'retries');
+  const toggle = e.getByTestId('decision-toggle');
+  await toggle.focus();
+  expect(await toggle.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+  await page.keyboard.press('Enter');
+  await expect(e.getByTestId('decision-detail')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(e.getByTestId('decision-detail')).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('in print every decision is whole and no button is drawn', async ({ page }) => {
+  await page.goto('/');
+  await page.emulateMedia({ media: 'print' });
+  for (const d of decisions) {
+    const e = entry(page, d.id);
+    await expect(e.getByTestId('decision-result')).toBeVisible();
+    await expect(e.getByTestId('decision-toggle')).toBeHidden();
+    await expect(e.getByTestId('decision-close')).toBeHidden();
   }
 });
 
@@ -87,7 +138,7 @@ test('neighbouring decisions never share a composition: the picture changes side
   for (const d of decisions) {
     const e = entry(page, d.id);
     const picture = await box(e.getByRole('figure'));
-    const text = await box(e.getByTestId('decision-problem'));
+    const text = await box(e.getByTestId('decision-summary'));
     layout.push({ side: picture.x > text.x ? 'right' : 'left', width: Math.round(picture.width) });
     // Side by side: the picture starts level with the decision, not under its text.
     expect(picture.y, d.id).toBeLessThan(text.y + text.height);
@@ -111,6 +162,7 @@ test('from 64rem a short picture stays in view while its decision is read to the
   await page.goto('/');
   for (const id of ['connections', 'cap-race']) {
     const e = entry(page, id);
+    await openDecision(e);
     const result = e.getByTestId('decision-result');
     // The reader at the decision's last part: its bottom at the foot of the viewport.
     await result.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight));
@@ -118,25 +170,32 @@ test('from 64rem a short picture stays in view while its decision is read to the
   }
 });
 
-test('on a phone each decision is stacked: heading, problem, picture at full width, rejected, chosen, result', async ({ page }, info) => {
+test('on a phone each decision is stacked: heading, summary, picture at full width, the button, then the rest once opened', async ({
+  page,
+}, info) => {
   test.skip(info.project.name !== 'phone', 'phone composition');
   await page.goto('/');
   const content = await page.evaluate(() => document.documentElement.clientWidth);
   for (const d of decisions) {
     const e = entry(page, d.id);
+    await openDecision(e);
     const parts = [
       e.getByRole('heading', { level: 3 }),
-      e.getByTestId('decision-problem'),
+      e.getByTestId('decision-summary'),
       e.getByRole('figure'),
+      e.getByTestId('decision-toggle'),
+      e.getByTestId('decision-problem'),
       e.getByTestId('decision-rejected'),
       e.getByTestId('decision-chose'),
       e.getByTestId('decision-result'),
+      e.getByTestId('decision-close'),
     ];
     const boxes = await Promise.all(parts.map(box));
     for (let i = 1; i < boxes.length; i++) expect(boxes[i].y, `${d.id} part ${i}`).toBeGreaterThanOrEqual(boxes[i - 1].y + boxes[i - 1].height - 1);
     const picture = boxes[2];
     expect(picture.width, d.id).toBeGreaterThan(content - 2 * 30);
     expect(picture.x + picture.width, d.id).toBeLessThanOrEqual(content);
+    for (const b of [boxes[3], boxes[8]]) expect(b.height).toBeGreaterThanOrEqual(44);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -272,9 +331,14 @@ test('on a phone the captures stack, the run first, its steps crop at the left e
 test.describe('with script off', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the section reads the same: it is static', async ({ page }) => {
+  test('the section reads the same, every decision whole and no button drawn', async ({ page }) => {
     await page.goto('/');
-    for (const d of decisions) await expect(entry(page, d.id).getByRole('heading', { level: 3, name: d.title })).toBeVisible();
+    for (const d of decisions) {
+      const e = entry(page, d.id);
+      await expect(e.getByRole('heading', { level: 3, name: d.title })).toBeVisible();
+      await expect(e.getByTestId('decision-result')).toBeVisible();
+      await expect(e.getByTestId('decision-toggle')).toBeHidden();
+    }
     await expect(entry(page, 'failure-events').locator('pre')).toContainText('X-Signature: sha256=');
   });
 });

@@ -1,7 +1,6 @@
 export const site = {
   name: 'Joaquin Gamboa',
-  role: 'Software Engineer. Backend, AI and integrations.',
-  location: 'Buenos Aires. EU citizen, no visa needed.',
+  role: 'Software Engineer',
   email: 'joaquinfernandezdegamboa@gmail.com',
   github: 'https://github.com/joacofg',
   linkedin: 'https://www.linkedin.com/in/joaquin-f-b154621b9/',

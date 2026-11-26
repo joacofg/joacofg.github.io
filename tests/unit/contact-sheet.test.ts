@@ -6,7 +6,8 @@ import {
   failureEvent,
   renderRow,
   resultInWords,
-  rowTitle,
+  resultParts,
+  runMarks,
   signedFailure,
 } from '../../src/ui/contact-sheet';
 
@@ -31,18 +32,46 @@ function frames(html: string): [string, string, string, string][] {
   return out;
 }
 
-describe('the title line', () => {
-  test('says the run id, the lead and the result in words with the engine time', () => {
-    expect(rowTitle(clean)).toBe(`Run ${clean.runId} · ${clean.lead.name} · succeeded in 2.4 s`);
-    expect(rowTitle(recovered)).toBe(
-      `Run ${recovered.runId} · ${recovered.lead.name} · recovered after 5 attempts on Send template, 1 min 26 s`,
-    );
-    expect(rowTitle(failed)).toBe(`Run ${failed.runId} · ${failed.lead.name} · failed at Send template: timed out, not retried, 31 s`);
+describe('the row line', () => {
+  test('says the result in words with the engine time, for the announcement', () => {
+    expect(resultInWords(clean)).toBe('succeeded in 2.4 s');
+    expect(resultInWords(recovered)).toBe('recovered after 5 attempts on Send template, 1 min 26 s');
     expect(resultInWords(failed)).toBe('failed at Send template: timed out, not retried, 31 s');
   });
 
+  test('splits into what happened and the engine time, for the one-line row', () => {
+    expect(resultParts(clean)).toEqual({ what: 'Succeeded', time: '2.4 s' });
+    expect(resultParts(recovered)).toEqual({ what: 'Recovered after 5 attempts on Send template', time: '1 min 26 s' });
+    expect(resultParts(failed)).toEqual({ what: 'Failed at Send template: timed out, not retried', time: '31 s' });
+  });
+
+  test('carries one mark per frame: the steps by how they ended, then the outbox by the health it reported', () => {
+    expect(runMarks(clean)).toEqual(['succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded', 'succeeded']);
+    expect(runMarks(recovered)).toEqual(['succeeded', 'succeeded', 'succeeded', 'recovered', 'succeeded', 'succeeded']);
+    expect(runMarks(failed)).toEqual(['succeeded', 'succeeded', 'succeeded', 'failed', 'not_run', 'failed']);
+  });
+
+  test('is a button that discloses its run, named by the words it shows', () => {
+    const html = renderRow(recovered, null, { open: false });
+    expect(html).toMatch(
+      new RegExp(`<button type="button" class="run-line" aria-expanded="false" aria-controls="run-${recovered.runId}" data-disclosure>`),
+    );
+    expect(html).toMatch(new RegExp(`<div class="run-body" id="run-${recovered.runId}">`));
+    expect(html).toMatch(/<span class="run-marks" aria-hidden="true">/);
+    expect(html).toMatch(/<span class="run-cue" aria-hidden="true">/);
+    // Named by what it shows, the marks and the cue left out: no aria-label to drift from the visible words.
+    expect(/<button[^>]*>/.exec(html)![0]).not.toContain('aria-label');
+    const name = /<button[^>]*>(.*?)<\/button>/s
+      .exec(html)![1]
+      .replace(/<span class="run-(?:marks|cue)" aria-hidden="true">(?:<span[^>]*>[^<]*<\/span>)*<\/span>/g, '')
+      .replace(/<\/span><span/g, '</span> <span')
+      .replace(/<[^>]+>/g, '');
+    expect(name).toBe(`Run ${recovered.runId} ${recovered.lead.name} Recovered after 5 attempts on Send template 1 min 26 s`);
+    expect(renderRow(recovered, null, { open: true })).toMatch(/aria-expanded="true"[^>]*>.*<div class="run-body" id="[^"]+" data-open>/s);
+  });
+
   test('never carries a wall-clock date or time', () => {
-    for (const r of runs) expect(rowTitle(r)).not.toMatch(/\d{1,2}:\d{2}|today|yesterday|\b20\d\d\b/i);
+    for (const r of runs) expect(resultInWords(r)).not.toMatch(/\d{1,2}:\d{2}|today|yesterday|\b20\d\d\b/i);
   });
 });
 
@@ -84,10 +113,9 @@ describe('the frames', () => {
     expect(outbox).toEqual(['outbox', 'failed', 'exposed', 'Outbox Signed run facts Delivered 1 fact delivered · workflow marked failing']);
   });
 
-  test('the frames and the enlargement are interface fragments; the title is a native disclosure', () => {
+  test('the frames and the enlargement are interface fragments, inside the body the row line discloses', () => {
     const html = renderRow(recovered, null);
-    expect(html).toMatch(/<details name="run-history"[^>]*><summary[^>]*>/);
-    expect(html).toMatch(/<ol class="sheet-frames" data-ui/);
+    expect(html).toMatch(/<div class="run-body"[^>]*><ol class="sheet-frames" data-ui/);
     expect(html).toMatch(/<div class="sheet-enlarged" data-ui/);
   });
 
@@ -103,7 +131,7 @@ describe('the enlargement', () => {
     const html = renderRow(recovered, null);
     const labelled = /<table class="key-attempts" aria-labelledby="([^"]+)"/.exec(html)?.[1];
     expect(labelled).toBe(`attempts-${recovered.runId}`);
-    expect(html).toContain(`<h3 class="key-title" id="${labelled}">Send template on WhatsApp: 5 attempts</h3>`);
+    expect(html).toContain(`<h4 class="key-title" id="${labelled}">Send template on WhatsApp: 5 attempts</h4>`);
     expect(renderRow(failed, null)).toContain(`aria-labelledby="attempts-${failed.runId}"`);
   });
 

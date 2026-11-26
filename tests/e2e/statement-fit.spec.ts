@@ -11,7 +11,7 @@ test.describe('the statement fits its width', () => {
       test.skip(info.project.name !== 'desktop', 'the widths are set explicitly');
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
-        await page.goto(`/?statement=${i}`);
+        await page.goto(`/?stage=live&statement=${i}`);
         const statement = page.getByTestId('statement');
         await page.evaluate(() => document.fonts.ready);
         await expect(statement).toHaveAttribute('data-fitted', 'true');
@@ -65,14 +65,14 @@ test.describe('the statement fits its width', () => {
 
 /** The statement at `/?statement=<i>` once fitted: its font size and where the text below it starts. */
 async function shown(page: import('@playwright/test').Page, i: number) {
-  await page.goto(`/?statement=${i}`);
+  await page.goto(`/?stage=live&statement=${i}`);
   await page.evaluate(() => document.fonts.ready);
   const statement = page.getByTestId('statement');
   await expect(statement).toHaveAttribute('data-fitted', 'true');
   return statement.evaluate((el) => ({
     size: parseFloat(getComputedStyle(el).fontSize),
     top: el.getBoundingClientRect().top,
-    below: document.querySelector('.sentence')!.getBoundingClientRect().top,
+    below: document.querySelector('.first-screen .controls')!.getBoundingClientRect().top,
   }));
 }
 

@@ -2,8 +2,8 @@
 import { SECTIONS, site } from '../content/site';
 ---
 
+<!-- The name is the statement under it, so the nav holds only the sections and the CV, at the right. -->
 <nav class="nav" aria-label="Main">
-  <a class="nav-name" href="#top">{site.name}</a>
   <ul class="nav-links">
     {
       SECTIONS.map(({ id, label }) => (
@@ -22,7 +22,7 @@ import { SECTIONS, site } from '../content/site';
   .nav {
     grid-column: 1 / -1;
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     gap: var(--gutter);
   }
@@ -57,11 +57,6 @@ import { SECTIONS, site } from '../content/site';
     opacity: 0.7;
   }
 
-  .nav-name {
-    font-size: var(--step-lead);
-    font-weight: 600;
-  }
-
   .nav-links {
     display: flex;
     list-style: none;
@@ -74,7 +69,7 @@ import { SECTIONS, site } from '../content/site';
     text-decoration-color: currentColor;
   }
 
-  /* Phone: the name and the CV only; the section links live in the footer. */
+  /* Phone: the CV only; the section links live in the footer. */
   @media (max-width: 47.99rem) {
     .nav-section,
     .nav-cv-format {

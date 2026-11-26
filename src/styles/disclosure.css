@@ -1,0 +1,48 @@
+/* Folds (src/ui/disclosure.ts). With script a fold is closed until its button opens it; without
+   script, and in print, every fold shows and its buttons are not drawn. The `js` class is the head
+   script's (index.astro): it goes again if the page's script never starts, and every fold shows. */
+@media screen {
+  .js :is(.decision-detail, .run-body, .runs-earlier, .projects-method):not([data-open]) {
+    display: none;
+  }
+}
+
+/* The text buttons that open and close a fold: the field's ink, underlined, a 44 px target. */
+.fold-button,
+.decision-toggle,
+.decision-close {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transition:
+    text-decoration-thickness 180ms var(--ease-out),
+    opacity 140ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  :is(.fold-button, .decision-toggle, .decision-close):hover {
+    text-decoration-thickness: 0.15em;
+  }
+}
+
+:is(.fold-button, .decision-toggle, .decision-close):active {
+  opacity: 0.7;
+}
+
+@media print {
+  [data-disclosure]:not(.run-line),
+  .run-cue {
+    display: none !important;
+  }
+}

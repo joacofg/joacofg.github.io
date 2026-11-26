@@ -2,10 +2,12 @@
 import { rejectedLabel, type Decision } from '../content/decisions';
 
 /**
- * One decision: its title, then the problem, the picture, the options it did
- * not take (labelled per decision by `rejectedLabel`), what I chose and what it
- * changed, in that order (the phone's order and the reading order). From 64rem
- * the picture takes its own column, on `side`, `span` columns wide.
+ * One decision, read at a glance: its title, a summary of two or three lines
+ * and its picture. The button under the summary opens the rest (the problem,
+ * the options it did not take, what I chose and what it changed) and closes
+ * it again, as does Close at its end (src/ui/disclosure.ts). Without script,
+ * and in print, the rest is always shown and the buttons are not.
+ * From 64rem the picture takes its own column, on `side`, `span` columns wide.
  */
 interface Props {
   decision: Decision;
@@ -16,33 +18,56 @@ interface Props {
 
 const { decision: d, picture, side, span } = Astro.props;
 const titleId = `decision-${d.id}`;
+const detailId = `decision-${d.id}-detail`;
 ---
 
 <article class="decision" data-decision={d.id} data-side={side} data-span={span} aria-labelledby={titleId}>
   <h3 id={titleId} class="decision-title" data-reveal>{d.title}</h3>
-  <div class="decision-part" data-reveal data-part="problem" data-testid="decision-problem">
-    <h4>The problem</h4>
-    <p>{d.problem}</p>
-  </div>
+  <p class="decision-summary" data-reveal data-testid="decision-summary">{d.summary}</p>
   <div class="decision-picture" data-reveal="picture" set:html={picture} />
-  <div class="decision-part" data-reveal data-part="rejected" data-testid="decision-rejected">
-    <h4>{rejectedLabel(d)}</h4>
-    <ul class="rejected" data-testid="rejected">
-      {
-        d.rejected.map(({ option, why }) => (
-          <li>
-            <span class="rejected-option">{option}.</span> <span class="rejected-why">{why}</span>
-          </li>
-        ))
-      }
-    </ul>
-  </div>
-  <div class="decision-part" data-reveal data-part="chose" data-testid="decision-chose">
-    <h4>What I chose</h4>
-    <p>{d.chose}</p>
-  </div>
-  <div class="decision-part" data-reveal data-part="result" data-testid="decision-result">
-    <h4>What it changed</h4>
-    <p>{d.result}</p>
+  <button
+    type="button"
+    class="decision-toggle scripted"
+    aria-expanded="false"
+    aria-controls={detailId}
+    data-disclosure
+    data-testid="decision-toggle"
+  >
+    Options, costs and result
+  </button>
+  <div class="decision-detail" id={detailId} data-testid="decision-detail">
+    <div class="decision-part" data-part="problem" data-testid="decision-problem">
+      <h4>The problem</h4>
+      <p>{d.problem}</p>
+    </div>
+    <div class="decision-part" data-part="rejected" data-testid="decision-rejected">
+      <h4>{rejectedLabel(d)}</h4>
+      <ul class="rejected" data-testid="rejected">
+        {
+          d.rejected.map(({ option, why }) => (
+            <li>
+              <span class="rejected-option">{option}.</span> <span class="rejected-why">{why}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="decision-part" data-part="chose" data-testid="decision-chose">
+      <h4>What I chose</h4>
+      <p>{d.chose}</p>
+    </div>
+    <div class="decision-part" data-part="result" data-testid="decision-result">
+      <h4>What it changed</h4>
+      <p>{d.result}</p>
+    </div>
+    <button
+      type="button"
+      class="decision-close scripted"
+      aria-expanded="false"
+      aria-controls={detailId}
+      aria-label={`Close: ${d.title}`}
+      data-disclosure
+      data-testid="decision-close">Close</button
+    >
   </div>
 </article>

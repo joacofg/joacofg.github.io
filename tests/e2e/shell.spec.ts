@@ -7,7 +7,16 @@ test('first screen names him and has one h1', async ({ page }) => {
   await expect(page.locator('h1')).toHaveAccessibleName('Joaquin Gamboa, Software Engineer');
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.locator('h1 [data-testid="statement"]')).toHaveText('JOAQUIN GAMBOA.');
-  await expect(page.getByText('Buenos Aires. EU citizen, no visa needed.')).toBeVisible();
+});
+
+test('the page says nothing about citizenship or visas, with script on or off', async ({ browser }) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await browser.newContext({ javaScriptEnabled });
+    const page = await context.newPage();
+    await page.goto('/');
+    expect(await page.content(), `script ${javaScriptEnabled ? 'on' : 'off'}`).not.toMatch(/EU citizen|visa/i);
+    await context.close();
+  }
 });
 
 test('no horizontal overflow', async ({ page }) => {

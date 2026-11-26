@@ -41,11 +41,17 @@ test.describe('every control answers the pointer and the press', () => {
     }
   });
 
-  test('transport buttons, the quality target, the run history titles and every link', async ({ page }) => {
+  test('transport buttons, the quality target, the run lines, the folds and every link', async ({ page }) => {
     await open(page);
     for (const id of ['run-button', 'step', 'reset']) await answersHoverAndPress(page.getByTestId(id), id);
+    // The run history comes in with the first run.
+    await page.getByTestId('scenario-switch').locator('label').filter({ hasText: /^none$/ }).click();
+    await page.getByTestId('run-button').click();
     const history = page.locator('#run-history');
-    await answersHoverAndPress(history.locator('summary').first(), 'run history: title');
+    await expect(history.locator('.run-line').first()).toBeVisible({ timeout: 20_000 });
+    await answersHoverAndPress(history.locator('.run-line').first(), 'run history: line');
+    await answersHoverAndPress(history.getByTestId('earlier-runs'), 'run history: earlier runs');
+    await answersHoverAndPress(page.locator('#work').getByTestId('decision-toggle').first(), 'work: decision');
     const projects = page.locator('#projects');
     await answersHoverAndPress(projects.getByTestId('projects-run'), 'projects: run');
     await answersHoverAndPress(projects.getByTestId('projects-reset'), 'projects: reset');

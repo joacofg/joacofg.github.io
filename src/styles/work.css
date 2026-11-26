@@ -90,6 +90,19 @@
   max-width: var(--measure);
 }
 
+.work .decision-summary {
+  max-width: var(--measure);
+  font-size: var(--step-lead);
+  line-height: 1.4;
+}
+
+/* The rest of the decision, once opened (src/ui/disclosure.ts): its parts in reading order, Close last. */
+.work .decision-detail {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
 .work .decision-part {
   display: grid;
   gap: var(--space-1);
@@ -462,28 +475,25 @@
     grid-column: 9 / -1;
   }
 
+  /* The title, the summary and the button in the text column; the rest, once opened, under them. */
   .work .decision {
-    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-rows: repeat(3, auto) 1fr;
   }
 
   .work .decision > .decision-title {
     grid-row: 1;
   }
 
-  .work .decision > [data-part='problem'] {
+  .work .decision > .decision-summary {
     grid-row: 2;
   }
 
-  .work .decision > [data-part='rejected'] {
+  .work .decision > .decision-toggle {
     grid-row: 3;
   }
 
-  .work .decision > [data-part='chose'] {
+  .work .decision > .decision-detail {
     grid-row: 4;
-  }
-
-  .work .decision > [data-part='result'] {
-    grid-row: 5;
   }
 
   /* A picture shorter than its text stays in view while the text is read to its

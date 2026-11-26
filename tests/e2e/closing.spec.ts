@@ -90,7 +90,7 @@ test.describe('about', () => {
       '#' + (rgb.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
     expect(strokes.filter((s) => hex(s.stroke) === accent).map((s) => s.step)).toEqual(['send-template']);
     await expect(about(page)).toContainText(
-      'Before computer engineering I trained as an electromechanical technician. A relay ladder was the first automation I learned to read.',
+      'A relay ladder was the first automation I learned to read. This one is the workflow at the top of the page, a rung per step; the bronze coil is Send template, the step the first run retries.',
     );
   });
 
@@ -149,7 +149,8 @@ test.describe('contact', () => {
     await expect(footer(page).getByRole('link', { name: 'LinkedIn', exact: true })).toHaveAttribute('href', site.linkedin);
     await expect(footer(page).getByRole('link', { name: 'GitHub', exact: true })).toHaveAttribute('href', site.github);
     await expect(footer(page).getByRole('link', { name: 'Download CV (PDF)' })).toHaveAttribute('href', site.cvPath);
-    await expect(footer(page)).toContainText('Buenos Aires or remote. EU citizen, no visa needed.');
+    await expect(footer(page)).toContainText('Buenos Aires or remote.');
+    await expect(footer(page)).not.toContainText(/EU citizen|visa/i);
   });
 
   test('the nav lands on it', async ({ page }, info) => {
@@ -244,6 +245,31 @@ test('a full-page accessibility scan has no serious or critical violations', asy
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
     .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.map((n) => n.target.join(' ')) }));
   expect(blocking).toEqual([]);
+});
+
+test('axe finds nothing at any impact, at rest and with every fold open after a run, on desktop and phone', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('run-stage[data-ready]')).toHaveCount(1);
+  const scan = async (when: string) => {
+    const results = await new AxeBuilder({ page }).analyze();
+    const found = results.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.map((n) => n.target.join(' ')) }));
+    expect(found, when).toEqual([]);
+  };
+  await scan('at rest');
+  // Press Run on a run with no failure; once it is filed, open every fold on the page.
+  await page.getByTestId('run-button').click();
+  await page.getByTestId('scenario-switch').locator('label').filter({ hasText: /^none$/ }).click();
+  await page.getByTestId('run-button').click();
+  await expect(page.locator('#run-history [data-run-id]').first()).toBeVisible({ timeout: 30_000 });
+  // The field back on the name, past its 180 ms colour change, so every colour is read as it rests.
+  await expect(page.locator('#top')).toHaveAttribute('data-state', 'idle', { timeout: 10_000 });
+  await page.waitForTimeout(400);
+  await page.getByTestId('earlier-runs').click();
+  for (const toggle of await page.locator('#work [data-testid="decision-toggle"]').all()) await toggle.click();
+  await page.getByTestId('projects-method-toggle').click();
+  await scan('after a run, every fold open');
 });
 
 test.describe('on a phone', () => {

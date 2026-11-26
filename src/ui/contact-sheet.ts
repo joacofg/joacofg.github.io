@@ -5,10 +5,11 @@ import { formatEngineTime, plainError, type RunRecord, type StepView } from '../
 import { escapeHtml } from './html';
 
 /**
- * The run history drawn as a contact sheet: one row per run, its title line
- * a native disclosure, then six small frames (the five steps and the outbox);
- * opening the row shows its key frames at reading size. Pure HTML strings, so
- * Astro renders the seeded rows at build time and the page files new ones.
+ * The run history: one line per run (its id, the lead, a mark per frame, the
+ * result and the engine time), a button that discloses the run's six frames
+ * (the five steps and the outbox) and its key frames at reading size. Pure
+ * HTML strings, so Astro renders the seeded rows at build time and the page
+ * files new ones.
  */
 
 /** Invented for the demo, and named as such on the page, so anyone can check a signature. */
@@ -40,22 +41,36 @@ function resultOf({ view }: RunRecord): Result {
   return recovered ? { kind: 'recovered', step: recovered } : { kind: 'succeeded' };
 }
 
-/** The run's result in words, the run's engine time last: "recovered after 5 attempts on Send template, 1 min 26 s". */
-export function resultInWords(r: RunRecord): string {
+/** What happened, as the row line says it, and the run's engine time: "Recovered after 5 attempts on Send template", "1 min 26 s". */
+export function resultParts(r: RunRecord): { what: string; time: string } {
   const result = resultOf(r);
-  const t = formatEngineTime(r.view.engineMs);
-  if (result.kind === 'succeeded') return `succeeded in ${t}`;
+  const time = formatEngineTime(r.view.engineMs);
+  if (result.kind === 'succeeded') return { what: 'Succeeded', time };
   const { step } = result;
   const n = step.attempts.length;
-  if (result.kind === 'recovered') return `recovered after ${plural(n, 'attempt')} on ${step.name}, ${t}`;
+  if (result.kind === 'recovered') return { what: `Recovered after ${plural(n, 'attempt')} on ${step.name}`, time };
   const code = step.attempts.at(-1)!.code;
   const why = code ? plainError(code) : 'failed';
-  return `failed at ${step.name}: ${why}, ${n === 1 ? 'not retried' : `gave up after ${n} attempts`}, ${t}`;
+  return { what: `Failed at ${step.name}: ${why}, ${n === 1 ? 'not retried' : `gave up after ${n} attempts`}`, time };
 }
 
-/** A row's title line: "Run 7c1e · Camila F. · recovered after 5 attempts on Send template, 1 min 26 s". */
-export function rowTitle(r: RunRecord): string {
-  return `Run ${r.runId} · ${r.lead.name} · ${resultInWords(r)}`;
+/** The run's result in words, the run's engine time last: "recovered after 5 attempts on Send template, 1 min 26 s". */
+export function resultInWords(r: RunRecord): string {
+  const { what, time } = resultParts(r);
+  const lower = what[0].toLowerCase() + what.slice(1);
+  return resultOf(r).kind === 'succeeded' ? `${lower} in ${time}` : `${lower}, ${time}`;
+}
+
+export type Mark = 'succeeded' | 'recovered' | 'failed' | 'not_run';
+
+/** One mark per frame: each step by how it ended (recovered when it failed first), then the outbox by the workflow's health. */
+export function runMarks({ view }: RunRecord): Mark[] {
+  const steps = view.steps.map((step): Mark => {
+    if (step.attempts.length === 0) return 'not_run';
+    if (step.status === 'failed') return 'failed';
+    return step.attempts.some((a) => !a.ok) ? 'recovered' : 'succeeded';
+  });
+  return [...steps, view.health === 'failing' ? 'failed' : 'succeeded'];
 }
 
 /**
@@ -150,7 +165,7 @@ function attemptsFrame(step: StepView, runId: string): string {
     .join('');
   return [
     `<div class="key-frame" data-key="attempts">`,
-    `<h3 class="key-title" id="${titleId}">${escapeHtml(step.name)} on ${escapeHtml(step.app)}: ${plural(step.attempts.length, 'attempt')}</h3>`,
+    `<h4 class="key-title" id="${titleId}">${escapeHtml(step.name)} on ${escapeHtml(step.app)}: ${plural(step.attempts.length, 'attempt')}</h4>`,
     `<table class="key-attempts" aria-labelledby="${titleId}"><thead><tr><th scope="col">Attempt</th><th scope="col">Phase</th><th scope="col">Result</th><th scope="col">Engine time</th></tr></thead>`,
     `<tbody>${lines}</tbody></table>`,
     `</div>`,
@@ -171,7 +186,7 @@ export function signedRequest(signed: SignedEvent): string {
 function eventFrame(signed: SignedEvent): string {
   return [
     `<div class="key-frame" data-key="event">`,
-    `<h3 class="key-title">The event the outbox ${signed.delivered ? 'delivered' : 'queued'} for attempt ${signed.attempt}</h3>`,
+    `<h4 class="key-title">The event the outbox ${signed.delivered ? 'delivered' : 'queued'} for attempt ${signed.attempt}</h4>`,
     `<pre class="key-code"><code>${escapeHtml(signedRequest(signed))}</code></pre>`,
     `<p class="key-note">The signature is the HMAC-SHA256 of this exact body, signed with a demo secret: <code>${DEMO_SECRET}</code>.</p>`,
     `</div>`,
@@ -184,11 +199,11 @@ function cleanFrames(r: RunRecord): string {
   const time = last.durationMs === undefined ? '' : ` in ${formatEngineTime(last.durationMs)}`;
   return [
     `<div class="key-frame" data-key="payload">`,
-    `<h3 class="key-title">${escapeHtml(trigger.name)} on ${escapeHtml(trigger.app)}: the payload</h3>`,
+    `<h4 class="key-title">${escapeHtml(trigger.name)} on ${escapeHtml(trigger.app)}: the payload</h4>`,
     `<pre class="key-code"><code>${escapeHtml(JSON.stringify(r.lead, null, 2))}</code></pre>`,
     `</div>`,
     `<div class="key-frame" data-key="result">`,
-    `<h3 class="key-title">${escapeHtml(last.name)} on ${escapeHtml(last.app)}</h3>`,
+    `<h4 class="key-title">${escapeHtml(last.name)} on ${escapeHtml(last.app)}</h4>`,
     `<p class="key-result">${STATUS[last.status]}${time}: ${escapeHtml(last.output ?? '')}</p>`,
     `</div>`,
   ].join('');
@@ -201,24 +216,36 @@ function enlarged(r: RunRecord, signed: SignedEvent | null): string {
 }
 
 /**
- * One run's row: its title line as a native disclosure (`<summary>`, one open
- * at a time through `name`), whose content is the enlargement, then the six
- * frames, visible whether the row is open or not.
+ * One run's row: its line, a button (`data-disclosure`, src/ui/disclosure.ts)
+ * that opens and closes the body under it, then the body: the six frames and
+ * the key frames. `open` is the state with script; without script every body
+ * shows, whatever the button says, and the cue is not drawn (run-history.css).
+ * The button is named by what it shows: the id, the lead, the result and the time
+ * (the marks and the cue are hidden from assistive technology).
  */
-export function renderRow(r: RunRecord, signed: SignedEvent | null): string {
+export function renderRow(r: RunRecord, signed: SignedEvent | null, { open = false }: { open?: boolean } = {}): string {
   const id = escapeHtml(r.runId);
+  const { what, time } = resultParts(r);
+  const marks = runMarks(r)
+    .map((m) => `<span data-s="${m}"></span>`)
+    .join('');
   return [
-    `<li class="sheet-row" data-testid="run-row" data-run-id="${id}" data-result="${resultOf(r).kind}">`,
-    `<details name="run-history" class="sheet-details"><summary class="sheet-title">`,
-    `<span class="sheet-title-text">${escapeHtml(rowTitle(r))}</span>`,
-    `<span class="sheet-cue" aria-hidden="true"><span class="sheet-cue-open">Open</span><span class="sheet-cue-close">Close</span></span>`,
-    `</summary>`,
-    `<div class="sheet-enlarged" data-ui>${enlarged(r, signed)}</div>`,
-    `</details>`,
+    `<li class="run-row" data-testid="run-row" data-run-id="${id}" data-result="${resultOf(r).kind}">`,
+    `<h3 class="run-head"><button type="button" class="run-line" aria-expanded="${open}" aria-controls="run-${id}" data-disclosure>`,
+    `<span class="run-id">Run ${id}</span>`,
+    `<span class="run-name">${escapeHtml(r.lead.name)}</span>`,
+    `<span class="run-marks" aria-hidden="true">${marks}</span>`,
+    `<span class="run-result">${escapeHtml(what)}</span>`,
+    `<span class="run-time">${escapeHtml(time)}</span>`,
+    `<span class="run-cue" aria-hidden="true"><span class="run-cue-open">Open</span><span class="run-cue-close">Close</span></span>`,
+    `</button></h3>`,
+    `<div class="run-body" id="run-${id}"${open ? ' data-open' : ''}>`,
     `<ol class="sheet-frames" data-ui aria-label="Run ${id}, step by step">`,
     r.view.steps.map(stepFrame).join(''),
     outboxFrame(r),
     `</ol>`,
+    `<div class="sheet-enlarged" data-ui>${enlarged(r, signed)}</div>`,
+    `</div>`,
     `</li>`,
   ].join('');
 }

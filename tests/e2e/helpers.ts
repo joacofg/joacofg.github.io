@@ -49,10 +49,14 @@ export function inOrder(list: string[], items: string[]): boolean {
 
 export const NAME = /^\s*JOAQUIN\s+GAMBOA\.\s*$/;
 
-/** Opens the page with the recorder and waits for the stage to upgrade. */
-export async function open(page: Page) {
+/**
+ * Opens the page with the recorder and waits for the stage to upgrade. By default the demo is already open
+ * (`?stage=live`, a hook that answers only under automation), as it is once a visitor has pressed Run;
+ * `stage: 'rest'` opens the page as a visitor first sees it.
+ */
+export async function open(page: Page, { stage = 'live' }: { stage?: 'rest' | 'live' } = {}) {
   await page.addInitScript(recorder);
-  await page.goto('/');
+  await page.goto(stage === 'live' ? '/?stage=live' : '/');
   await expect(page.locator('run-stage[data-ready]')).toHaveCount(1);
 }
 
@@ -83,16 +87,17 @@ export type Held = 'script' | 'fonts';
 export type Load = {
   /** Cumulative layout shift from the first paint until the page settles. */
   cls: number;
-  /** The step strip's top, in page coordinates, at every frame from the first one that had it. */
-  stripTops: number[];
-  /** The lede's top, likewise. */
-  ledeTops: number[];
+  /** The Run button's top, in page coordinates, at every frame from the first one that had it. */
+  buttonTops: number[];
+  /** The line under the name, likewise. */
+  roleTops: number[];
 };
 
 /**
  * Loads the page at `viewport` with the page's scripts or its fonts held back
  * 500 ms, so the first frames paint without them, and records the layout
- * shift and where the strip and the lede sit in every frame until it settles.
+ * shift and where the Run button and the line under the name sit in every
+ * frame until it settles.
  */
 export async function load(page: Page, viewport: { width: number; height: number }, held: Held): Promise<Load> {
   await page.setViewportSize(viewport);
@@ -102,15 +107,15 @@ export async function load(page: Page, viewport: { width: number; height: number
   });
   await page.addInitScript(() => {
     const w = window as unknown as { __load: Load };
-    w.__load = { cls: 0, stripTops: [], ledeTops: [] };
+    w.__load = { cls: 0, buttonTops: [], roleTops: [] };
     new PerformanceObserver((list) => {
       for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) w.__load.cls += e.value;
     }).observe({ type: 'layout-shift', buffered: true });
     const sample = () => {
-      const strip = document.querySelector('[data-testid="step-strip"]');
-      const lede = document.querySelector('.first-screen .lede');
-      if (strip) w.__load.stripTops.push(strip.getBoundingClientRect().top + window.scrollY);
-      if (lede) w.__load.ledeTops.push(lede.getBoundingClientRect().top + window.scrollY);
+      const button = document.querySelector('[data-testid="run-button"]');
+      const role = document.querySelector('[data-testid="role"]');
+      if (button) w.__load.buttonTops.push(button.getBoundingClientRect().top + window.scrollY);
+      if (role) w.__load.roleTops.push(role.getBoundingClientRect().top + window.scrollY);
       requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);

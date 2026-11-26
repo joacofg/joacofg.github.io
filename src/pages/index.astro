@@ -3,6 +3,7 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/controls.css';
 import '../styles/reveal.css';
+import '../styles/disclosure.css';
 import FirstScreen from '../components/FirstScreen.astro';
 import RunHistory from '../components/RunHistory.astro';
 import Projects from '../components/Projects.astro';
@@ -19,7 +20,7 @@ const title = `${site.name}, Software Engineer`;
 // Absolute addresses come from `site` in astro.config.
 const url = new URL('/', Astro.site).href;
 const ogImage = new URL('/og.png', Astro.site).href;
-const ogAlt = 'The first screen of the site: the name Joaquin Gamboa in large type, with a workflow ready to run.';
+const ogAlt = 'The first screen of the site: the name Joaquin Gamboa in large type, Software Engineer under it, and a button to run a workflow.';
 ---
 
 <!doctype html>
@@ -40,7 +41,7 @@ const ogAlt = 'The first screen of the site: the name Joaquin Gamboa in large ty
     </script>
     <!-- The statement's face, fetched first so the headline is fitted in it as early as possible. -->
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
-    <!-- The text face too: arriving after the first paint, it reflowed the lede and moved everything under it. -->
+    <!-- The text face too: arriving after the first paint, it reflowed the text under the statement and moved what follows. -->
     <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={textFontBold} as="font" type="font/woff2" crossorigin />
     <meta name="description" content={description} />
@@ -76,8 +77,10 @@ const ogAlt = 'The first screen of the site: the name Joaquin Gamboa in large ty
     </main>
     <Contact />
     <script>
+      import { startDisclosures } from '../ui/disclosure';
       import { startReveal } from '../ui/reveal';
 
+      startDisclosures();
       startReveal();
     </script>
   </body>

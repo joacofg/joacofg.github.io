@@ -39,6 +39,8 @@
   --display-min: 9vw;
   --display-max: 14vw;
   --display-phone: 24.5vw;
+  --display-phone-cap: 26vw;
+  --display-rest-tablet: 20vw;   /* the resting name's largest size from 768px to 1024px, where an upright tablet has room */     /* the statement's cap below 768px with script, at every phone width: its reserved height */
   --display-overshoot: 0.12em;   /* room above and below the statement's masked lines for accents and tails */
   --display-line-gap: 0.12;      /* em between the statement's two lines, so a Q's tail clears the line below */
 
@@ -68,32 +70,12 @@
   --pause-label: 3.81em;         /* Pause's longest label, "Resume" */
   --steps-crop: 338px;           /* the run's steps crop at its natural size (676 px at 2x), its widest when stacked */
 
-  /* The first screen from 64rem: its height from the page top to the step strip's foot, less the statement's,
-     so the statement can take what is left of the first viewport, within 9-14vw (first-screen.css; the script's
-     fold check in statement.ts lands on the same size). It steps with the rows the controls take and the role
-     line: 64-70rem four control rows and the role on two lines; 70-82.5rem four rows; 82.5-85.375rem three;
-     from 85.375rem (1366px) two. */
-  --fold-rest: 43rem;
+  /* The resting first screen from 48rem: everything in it but the statement (the nav, the line under the name,
+     Run, the rows' gaps and room, the section's padding), so the statement can take what is left of the first
+     viewport, within 9-14vw (first-screen.css; the script reads the same size). */
+  --fold-idle: 21rem;
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (min-width: 70rem) {
-  :root {
-    --fold-rest: 39.45rem;
-  }
-}
-
-@media (min-width: 82.5rem) {
-  :root {
-    --fold-rest: 36.3rem;
-  }
-}
-
-@media (min-width: 85.375rem) {
-  :root {
-    --fold-rest: 33.05rem;
-  }
 }

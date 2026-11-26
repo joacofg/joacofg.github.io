@@ -17,6 +17,7 @@ const DIGIT_COUNT = /\b\d[\d,.]*\+?\s*(?:runs?|workflows?|flows?|executions?|cli
 function strings(d: Decision): [string, string][] {
   return [
     ['title', d.title],
+    ['summary', d.summary],
     ['problem', d.problem],
     ...d.rejected.flatMap(({ option, why }): [string, string][] => [
       ['rejected', option],
@@ -149,5 +150,20 @@ describe('the label of each list', () => {
     const race = decisions.find((d) => d.id === 'cap-race')!;
     const text = [race.problem, ...race.rejected.flatMap((r) => [r.option, r.why]), race.chose, race.result].join(' ');
     expect(text).not.toMatch(/reject|consider|weigh|instead of|I chose/i);
+  });
+});
+
+describe('the summary', () => {
+  test('every decision reads at a glance: two sentences, at most 40 words, in my words', () => {
+    for (const d of decisions) {
+      const sentences = d.summary.split(/(?<=[.!?])\s+/);
+      expect(sentences.length, d.id).toBeLessThanOrEqual(2);
+      expect(d.summary.split(/\s+/).length, d.id).toBeLessThanOrEqual(40);
+      expect(d.summary, d.id).toMatch(/[.]$/);
+    }
+  });
+
+  test('says something the title does not: never a repeat of it', () => {
+    for (const d of decisions) expect(d.summary.toLowerCase()).not.toContain(d.title.toLowerCase());
   });
 });

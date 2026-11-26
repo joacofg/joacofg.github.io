@@ -27,8 +27,9 @@ test('at 320 px an opened run with retries still fits the width', async ({ page,
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
   await expect(page.locator('run-stage[data-ready]')).toHaveCount(1);
-  const row = page.locator('#run-history details').filter({ hasText: '5 attempts' }).first();
-  await row.locator('summary').click();
+  // Every fold open, as when the page's script never starts (the head script takes the `js` class away).
+  await page.evaluate(() => document.documentElement.classList.remove('js'));
+  const row = page.locator('#run-history [data-run-id="7c1e"]');
   await expect(row.locator('.key-attempts')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   // Inside its frame's padding, not only inside the page.
@@ -62,8 +63,8 @@ for (const width of [360, 375, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await expect(page.locator('run-stage[data-ready]')).toHaveCount(1);
-    const row = page.locator('#run-history details').filter({ hasText: '5 attempts' }).first();
-    await row.locator('summary').click();
+    await page.evaluate(() => document.documentElement.classList.remove('js'));
+    const row = page.locator('#run-history [data-run-id="7c1e"]');
     const table = row.locator('.key-attempts').filter({ visible: true }).first();
     await expect(table).toBeVisible();
     const m = await table.evaluate((t) => {
@@ -87,7 +88,7 @@ for (const width of [360, 375, 1440]) {
 // FINDING-004: on a touch screen a tapped chip kept its hover tone, the selected option's tone, and read as chosen.
 test('a tapped transport chip keeps its resting tone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'a touch screen');
-  await page.goto('/');
+  await page.goto('/?stage=live');
   await expect(page.locator('run-stage[data-ready]')).toHaveCount(1);
   const step = page.getByTestId('step');
   const resting = await step.evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -98,11 +99,16 @@ test('a tapped transport chip keeps its resting tone', async ({ page, isMobile }
 });
 
 // FINDING-007 (carried reviewer finding 4): with focus in the run history, filing a run forced a style
-// pass before reveal.ts marked the new row, so it faded in from 40% and rose, on top of its frames' wipe.
+// pass before reveal.ts marked the new row, so it faded in from 40% and rose.
 test('a run filed while focus sits in the run history is at full opacity from its first frame', async ({ page, isMobile }) => {
   test.skip(isMobile, 'one viewport is enough');
-  await page.goto('/');
+  await page.goto('/?stage=live');
   await expect(page.locator('run-stage[data-ready]')).toHaveCount(1);
+  await page.getByTestId('scenario-switch').locator('label').filter({ hasText: /^none$/ }).click();
+  // A first run brings the section in; the visitor's focus goes to its row.
+  await page.getByTestId('run-button').click();
+  const first = page.locator('#run-history [data-run-id="0001"] .run-line');
+  await expect(first).toBeVisible({ timeout: 20000 });
   await page.evaluate(() => {
     const w = window as unknown as { __first: { opacity: string; transform: string } | null };
     w.__first = null;
@@ -114,11 +120,10 @@ test('a run filed while focus sits in the run history is at full opacity from it
               const s = getComputedStyle(node);
               w.__first = { opacity: s.opacity, transform: s.transform };
             });
-    }).observe(document.querySelector('#run-history [data-sheet]')!, { childList: true });
+    }).observe(document.querySelector('#run-history [data-mine]')!, { childList: true });
   });
-  await page.getByTestId('scenario-switch').locator('label').filter({ hasText: /^none$/ }).click();
   await page.getByTestId('run-button').click();
-  await page.locator('#run-history summary').first().focus();
+  await first.focus();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __first: unknown }).__first), { timeout: 20000 }).not.toBeNull();
   expect(await page.evaluate(() => (window as unknown as { __first: unknown }).__first)).toEqual({ opacity: '1', transform: 'none' });
 });
@@ -129,7 +134,7 @@ test.describe('with script disabled', () => {
   // FINDING-001: the finished run sat in one grid column, 93 px wide, its words stacked letter by letter.
   test('the finished run spans the content width, its strip legible', async ({ page }) => {
     await page.goto('/');
-    const width = await page.evaluate(() => document.querySelector('#top .lede')!.closest('section')!.querySelector('.nav')!.getBoundingClientRect().width);
+    const width = await page.evaluate(() => document.querySelector('#top .nav')!.getBoundingClientRect().width);
     const strip = page.getByTestId('static-strip');
     const box = (await strip.boundingBox())!;
     expect(box.width).toBeGreaterThan(width - 2);

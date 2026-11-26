@@ -13,6 +13,8 @@ export type FragmentId = 'retry-policy' | 'signed-event' | 'connection' | 'race'
 export type Decision = {
   id: string;
   title: string;
+  /** What I chose and why it holds, in two or three lines: all a decision shows until the visitor opens it. */
+  summary: string;
   problem: string;
   /** The options the list holds, each with why it does not fit. */
   rejected: { option: string; why: string }[];
@@ -41,6 +43,8 @@ export const decisions: Decision[] = [
   {
     id: 'retries',
     title: 'Which failures are safe to retry',
+    summary:
+      'Only transient failures are retried, and a write only when the failure proves nothing took effect. The failed step re-runs inside its own execution, so nothing before it repeats.',
     problem:
       'A failed step ended its run. One server error from a CRM or a forty-minute provider outage was enough: someone had to find the run and reprocess it by hand.',
     rejected: [
@@ -70,6 +74,8 @@ export const decisions: Decision[] = [
   {
     id: 'failure-events',
     title: 'Telling people a workflow is failing',
+    summary:
+      "The engine records each fact in an outbox and delivers it as a signed event, in order, at least once. Only a terminal failure marks a workflow as failing; who hears about it is the receiver's call.",
     problem: "Nobody watches a workflow's run history, so support heard that a workflow was failing from the customer.",
     rejected: [
       {
@@ -98,6 +104,8 @@ export const decisions: Decision[] = [
   {
     id: 'connections',
     title: "Where a trigger's credentials live",
+    summary:
+      'Connections the engine calls itself live in its own database, their tokens encrypted at rest and never sent to the interface. That is what let Facebook Lead Ads ship as a native trigger.',
     problem:
       'Workflow apps connect through a third-party connector platform, which holds their credentials. A native Facebook Lead Ads trigger needs the engine to call Facebook itself: subscribe a page, fetch each lead.',
     rejected: [
@@ -119,6 +127,8 @@ export const decisions: Decision[] = [
   {
     id: 'cap-race',
     title: 'A race on a per-account cap',
+    summary:
+      'Two requests could both count forty-nine folders and both insert. Every folder write now takes an advisory lock keyed to the account, so they run in turn and the second is refused.',
     problem:
       "An account can keep at most fifty folders of workflows. Adding one counted the account's folders and then inserted, so two requests arriving together could both count forty-nine and both insert.",
     rejectedLabel: 'Why not something simpler',
