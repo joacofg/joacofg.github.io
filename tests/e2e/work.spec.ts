@@ -25,7 +25,7 @@ test('the section follows the run history, on the paper field, with its heading 
   await expect(work(page).getByRole('heading', { level: 2, name: 'The engine I lead.' })).toBeVisible();
   const paragraph = work(page).getByTestId('work-intro');
   await expect(paragraph).toContainText('I lead development of Darwin Workflows');
-  await expect(paragraph).toContainText('millions of runs across hundreds of workflows');
+  await expect(paragraph).toContainText('millions of runs across thousands of workflows');
   expect(await paragraph.innerText()).not.toMatch(/created/i);
   expect(await work(page).innerText()).not.toMatch(/\bcreated\b/i);
 
