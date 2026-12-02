@@ -6,7 +6,7 @@ export const site = {
   linkedin: 'https://www.linkedin.com/in/joaquin-f-b154621b9/',
   nebulaRepo: 'https://github.com/joacofg/nebula.ai',
   cvPath: '/joaquin-gamboa-cv.pdf',
-  darwin: { runs: 'millions of runs', workflows: 'hundreds of workflows', clients: 'hundreds of clients' },
+  darwin: { runs: 'millions of runs', workflows: 'thousands of workflows', clients: 'hundreds of clients' },
   /** The public datasets Nebula's evaluation prompts come from, with their licences. */
   datasetCredits: {
     sets: [
